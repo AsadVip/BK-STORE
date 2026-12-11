@@ -669,10 +669,10 @@ export function useFlashSaleSetting() {
 
             return {
                 is_active: true,
-                sale_title: "MEGA FLASH SALE",
+                sale_title: "New Year Mega Sale – 15 December – 10 Jan",
                 discount_percentage: 40,
-                badge_text: "Upto 40% OFF",
-                ends_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+                badge_text: "Up to 40% OFF",
+                ends_at: "2027-01-10T23:59:59+05:00",
             };
         },
     });

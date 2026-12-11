@@ -236,9 +236,9 @@ const CONTENT: Record<string, { title: string; body: React.ReactNode }> = {
                                     href="https://tiktok.com/@bkstore.hub"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="group flex items-center gap-3.5 rounded-2xl border border-neutral-200 bg-white p-3.5 transition-all hover:border-black hover:shadow-md"
+                                    className="group flex items-center gap-3.5 rounded-2xl border border-border bg-bg-primary p-3.5 transition-all hover:border-neon-cyan hover:bg-neon-cyan/5 hover:shadow-md"
                                 >
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black text-white shadow-sm transition-transform group-hover:scale-105">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#07142E] border border-neon-sky/35 text-neon-cyan shadow-sm transition-transform group-hover:scale-105">
                                         <TikTokIcon className="h-5 w-5" />
                                     </div>
                                     <div className="overflow-hidden flex-1">

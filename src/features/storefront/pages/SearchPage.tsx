@@ -26,38 +26,45 @@ export default function SearchPage() {
     const { data, isLoading } = useProducts({ search: q, page, pageSize: 12 });
 
     return (
-        <div className="container-bk py-12 animate-page-fade">
+        <div className="container-bk py-10 sm:py-12 animate-page-fade">
             <div className="mb-8">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-neutral-600 bg-neutral-100 border border-neutral-200 px-3.5 py-1 rounded-full mb-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-neon-cyan bg-neon-blue/15 border border-neon-cyan/35 px-3.5 py-1 rounded-full mb-2">
                     Search Results
                 </span>
-                <h1 className="font-serif text-3xl sm:text-4xl font-extrabold text-black">
-                    {q ? <>Showing results for "{q}"</> : "Search"}
+                <h1 className="font-display text-2xl sm:text-4xl font-black text-white">
+                    {q ? (
+                        <>
+                            Results for <span className="text-neon-cyan">&ldquo;{q}&rdquo;</span>
+                        </>
+                    ) : (
+                        "Search Catalog"
+                    )}
                 </h1>
-                {data && <p className="mt-2 text-sm text-neutral-600 font-medium">{data.total} products found</p>}
+                {data && <p className="mt-2 text-sm text-text-secondary font-medium">{data.total} products found</p>}
             </div>
 
             {isLoading ? (
                 <ProductGridSkeleton count={8} />
             ) : data && data.items.length > 0 ? (
                 <>
-                    <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-                        {data.items.map((p) => <ProductCard key={p.id} product={p} />)}
+                    <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+                        {data.items.map((p) => (
+                            <ProductCard key={p.id} product={p} />
+                        ))}
                     </div>
 
-                    {/* Pagination */}
                     {data.pages > 1 && (
-                        <div className="mt-12 flex items-center justify-center gap-2">
+                        <div className="mt-12 flex items-center justify-center gap-2.5">
                             <Button
                                 variant="outline"
                                 size="sm"
                                 disabled={page === 1}
                                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                className="rounded-xl border border-neutral-300 bg-white text-black font-bold hover:bg-black hover:text-white transition-all disabled:opacity-40"
+                                className="rounded-xl border-neon-sky/35 bg-[#06122A] text-white font-bold hover:bg-neon-blue/25 disabled:opacity-40"
                             >
                                 Previous
                             </Button>
-                            <span className="text-xs font-bold text-neutral-600 px-3">
+                            <span className="text-xs font-bold text-slate-300 px-3">
                                 Page {page} of {data.pages}
                             </span>
                             <Button
@@ -65,7 +72,7 @@ export default function SearchPage() {
                                 size="sm"
                                 disabled={page === data.pages}
                                 onClick={() => setPage((p) => Math.min(data.pages, p + 1))}
-                                className="rounded-xl border border-neutral-300 bg-white text-black font-bold hover:bg-black hover:text-white transition-all disabled:opacity-40"
+                                className="rounded-xl border-neon-sky/35 bg-[#06122A] text-white font-bold hover:bg-neon-blue/25 disabled:opacity-40"
                             >
                                 Next
                             </Button>
@@ -77,10 +84,16 @@ export default function SearchPage() {
                     icon={SearchX}
                     title="No results found"
                     description={`We couldn't find any products matching "${q}". Try a different search term.`}
-                    action={<Button asChild><Link to="/shop">Browse all products</Link></Button>}
+                    action={
+                        <Link
+                            to="/shop"
+                            className="inline-flex items-center rounded-full btn-chrome px-7 py-3 text-xs font-black uppercase tracking-wider"
+                        >
+                            Browse All Deals
+                        </Link>
+                    }
                 />
             )}
         </div>
     );
 }
-

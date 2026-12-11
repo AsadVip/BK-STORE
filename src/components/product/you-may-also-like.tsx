@@ -15,31 +15,21 @@ export interface RecentlyViewedItem {
     timestamp: number;
 }
 
-/**
- * Record a product view into localStorage history
- */
 export function recordProductView(productId: string, slug: string, categoryIds: string[] = []) {
     if (!productId) return;
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         let items: RecentlyViewedItem[] = raw ? JSON.parse(raw) : [];
-
-        // Remove existing entry if present
         items = items.filter((i) => i.id !== productId);
-
-        // Prepend new entry
         items.unshift({
             id: productId,
             slug,
             categoryIds,
             timestamp: Date.now(),
         });
-
-        // Limit to 12 recent items
         if (items.length > 12) {
             items = items.slice(0, 12);
         }
-
         localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     } catch {
         // Ignore localStorage errors
@@ -60,7 +50,6 @@ export function YouMayAlsoLike({ currentProductId, currentCategoryIds = [], bran
             const raw = localStorage.getItem(STORAGE_KEY);
             if (raw) {
                 const items: RecentlyViewedItem[] = JSON.parse(raw);
-                // Collect category IDs from past opened products
                 const allCatIds = items.flatMap((i) => i.categoryIds || []).filter(Boolean);
                 const uniqueCatIds = Array.from(new Set([...currentCategoryIds, ...allCatIds]));
                 setRecentCategories(uniqueCatIds);
@@ -118,7 +107,6 @@ export function YouMayAlsoLike({ currentProductId, currentCategoryIds = [], bran
                 });
             }
 
-            // Map brand_name & image with robust fallback
             const mapped: ProductCardData[] = products.map((p) => {
                 const directImage = (p as any).primary_image_url;
                 const tableImage = imageMap.get(p.id);
@@ -136,7 +124,6 @@ export function YouMayAlsoLike({ currentProductId, currentCategoryIds = [], bran
                 };
             });
 
-            // Rank products: products from recently viewed collections first!
             if (productIdsMatchingCategories.length > 0) {
                 mapped.sort((a, b) => {
                     const aMatches = productIdsMatchingCategories.includes(a.id) ? 1 : 0;
@@ -155,39 +142,37 @@ export function YouMayAlsoLike({ currentProductId, currentCategoryIds = [], bran
     }
 
     return (
-        <section className="py-12 sm:py-16 bg-neutral-50 border-t border-neutral-200">
-            <div className="container-bk px-4 sm:px-6">
-                {/* Header */}
+        <section className="py-10 sm:py-14 rounded-3xl neon-card">
+            <div className="px-4 sm:px-8">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: "-50px" }}
                     transition={{ duration: 0.5 }}
-                    className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10 gap-3"
+                    className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-3"
                 >
                     <div>
-                        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-black mb-1">
+                        <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-neon-cyan mb-1">
                             <Sparkles className="h-4 w-4" />
                             <span>RECOMMENDED FOR YOU</span>
                         </div>
-                        <h2 className="font-serif text-2xl sm:text-3xl font-extrabold text-black tracking-tight">
-                            You May Also Like
+                        <h2 className="font-display text-2xl sm:text-3xl font-black text-white tracking-tight">
+                            You May Also <span className="text-neon-cyan">Like</span>
                         </h2>
                     </div>
-                    <p className="text-xs sm:text-sm text-neutral-600 max-w-xs font-medium">
-                        Handpicked based on your past browsing history and favorite collections.
+                    <p className="text-xs sm:text-sm text-text-secondary max-w-xs font-medium">
+                        Handpicked based on your browsing history and favorite collections.
                     </p>
                 </motion.div>
 
-                {/* Product Grid */}
                 {isLoading ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                         {Array.from({ length: 4 }).map((_, i) => (
                             <ProductCardSkeleton key={i} />
                         ))}
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                         {recommendations?.map((p) => (
                             <ProductCard key={p.id} product={p} />
                         ))}

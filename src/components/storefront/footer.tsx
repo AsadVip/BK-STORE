@@ -26,18 +26,15 @@ function WhatsAppIcon({ className }: { className?: string }) {
 const SHOP_LINKS = [
     { label: "All Products", to: "/shop" },
     { label: "Categories", to: "/categories" },
+    { label: "Track Order", to: "/track-order" },
     { label: "Wishlist", to: "/wishlist" },
     { label: "Cart", to: "/cart" },
 ];
 
-const SERVICE_LINKS = [
+const LEGAL_LINKS = [
     { label: "FAQ", to: "/faq" },
-    { label: "Contact Us", to: "/contact" },
     { label: "Shipping Policy", to: "/shipping-policy" },
     { label: "Return Policy", to: "/return-policy" },
-];
-
-const LEGAL_LINKS = [
     { label: "Privacy Policy", to: "/privacy-policy" },
     { label: "Terms & Conditions", to: "/terms" },
 ];
@@ -53,75 +50,78 @@ export function Footer() {
     };
 
     return (
-        <footer className="mt-24 border-t border-neutral-200 bg-neutral-50 text-neutral-600">
+        <footer className="relative mt-16 sm:mt-24 border-t border-neon-sky/25 bg-gradient-to-b from-[#040B1D] to-[#02050F] text-text-secondary">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-neon-cyan/65 to-transparent" />
+
             {footerBanners && footerBanners.length > 0 && (
                 <div className="container-bk pt-8">
                     <PromoBanner banner={footerBanners[0]} variant="compact" />
                 </div>
             )}
-            <div className="container-bk py-16 sm:py-20">
-                <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-                    {/* Brand + social + Contact */}
+
+            <div className="container-bk py-12 sm:py-16">
+                <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+                    {/* Brand + Social */}
                     <div className="space-y-4">
                         <Link to="/">
                             <BkLogo size="md" variant="full" />
                         </Link>
-                        <p className="text-sm leading-relaxed text-neutral-600">
-                            Pakistan's premier destination for authentic luxury timepieces, footwear, and lifestyle products. Official online store of BK Store &amp; BK Tajir (bktajir.com).
+                        <p className="text-sm leading-relaxed text-text-secondary">
+                            Pakistan's premier destination for authentic luxury timepieces, wireless earbuds, and designer footwear. Official online store of BK Store &amp; BK Tajir (bktajir.com).
                         </p>
 
-                        {/* Social Media Links */}
-                        <div className="flex items-center gap-2.5 pt-3 flex-wrap">
-                            <a
-                                href="https://www.facebook.com/share/1DNBpccQJ1/"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="Facebook"
-                                title="Facebook Page"
-                                className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-white text-black transition-all hover:bg-black hover:text-white hover:border-black hover:scale-105 shadow-xs"
-                            >
-                                <Facebook className="h-4.5 w-4.5" />
-                            </a>
-                            <a
-                                href="https://www.instagram.com/bkstore.hub?igsh=am9tZGNzOHlicHdu"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="Instagram"
-                                title="Instagram @bkstore.hub"
-                                className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-white text-black transition-all hover:bg-black hover:text-white hover:border-black hover:scale-105 shadow-xs"
-                            >
-                                <Instagram className="h-4.5 w-4.5" />
-                            </a>
-                            <a
-                                href="https://tiktok.com/@bkstore.hub"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="TikTok"
-                                title="TikTok @bkstore.hub"
-                                className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-white text-black transition-all hover:bg-black hover:text-white hover:border-black hover:scale-105 shadow-xs"
-                            >
-                                <TikTokIcon className="h-4.5 w-4.5" />
-                            </a>
-                            <a
-                                href="https://wa.me/923286870670"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="WhatsApp"
-                                title="WhatsApp 03286870670"
-                                className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-white text-black transition-all hover:bg-black hover:text-white hover:border-black hover:scale-105 shadow-xs"
-                            >
-                                <WhatsAppIcon className="h-4.5 w-4.5" />
-                            </a>
+                        <div className="flex items-center gap-2.5 pt-2 flex-wrap">
+                            {[
+                                {
+                                    href: "https://www.facebook.com/share/1DNBpccQJ1/",
+                                    label: "Facebook",
+                                    icon: <Facebook className="h-4.5 w-4.5" />,
+                                },
+                                {
+                                    href: "https://www.instagram.com/bkstore.hub?igsh=am9tZGNzOHlicHdu",
+                                    label: "Instagram",
+                                    icon: <Instagram className="h-4.5 w-4.5" />,
+                                },
+                                {
+                                    href: "https://tiktok.com/@bkstore.hub",
+                                    label: "TikTok",
+                                    icon: <TikTokIcon className="h-4.5 w-4.5" />,
+                                },
+                                {
+                                    href: "https://wa.me/923286870670",
+                                    label: "WhatsApp",
+                                    icon: <WhatsAppIcon className="h-4.5 w-4.5" />,
+                                },
+                            ].map((s) => (
+                                <a
+                                    key={s.label}
+                                    href={s.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={s.label}
+                                    title={s.label}
+                                    className="flex h-10 w-10 items-center justify-center rounded-xl neon-card text-slate-200 transition-all hover:border-neon-cyan hover:text-neon-cyan hover:scale-105"
+                                >
+                                    {s.icon}
+                                </a>
+                            ))}
                         </div>
                     </div>
 
-                    {/* Shop links */}
+                    {/* Quick Navigation */}
                     <div>
-                        <h4 className="mb-4 font-sans text-xs font-extrabold uppercase tracking-widest text-black">Quick Navigation</h4>
-                        <ul className="space-y-3">
+                        <h4 className="mb-4 font-display text-xs font-extrabold uppercase tracking-[0.2em] text-neon-cyan">
+                            Quick Navigation
+                        </h4>
+                        <ul className="space-y-2.5">
                             {SHOP_LINKS.map((l) => (
                                 <li key={l.to}>
-                                    <Link to={l.to} className="text-sm font-medium text-neutral-600 transition-colors hover:text-black">{l.label}</Link>
+                                    <Link
+                                        to={l.to}
+                                        className="text-sm font-medium text-slate-300 transition-colors hover:text-neon-cyan"
+                                    >
+                                        {l.label}
+                                    </Link>
                                 </li>
                             ))}
                         </ul>
@@ -129,31 +129,41 @@ export function Footer() {
 
                     {/* Contact & Support */}
                     <div>
-                        <h4 className="mb-4 font-sans text-xs font-extrabold uppercase tracking-widest text-black">Contact & Support</h4>
+                        <h4 className="mb-4 font-display text-xs font-extrabold uppercase tracking-[0.2em] text-neon-cyan">
+                            Contact &amp; Support
+                        </h4>
                         <ul className="space-y-3.5 text-sm">
                             <li className="flex items-start gap-2.5">
-                                <Phone className="h-4 w-4 text-black shrink-0 mt-0.5" />
+                                <Phone className="h-4 w-4 text-neon-cyan shrink-0 mt-0.5" />
                                 <div>
-                                    <span className="block text-xs font-bold text-black">Call / WhatsApp</span>
-                                    <a href="tel:03286870670" className="hover:underline hover:text-black transition-colors font-medium text-neutral-600">
+                                    <span className="block text-xs font-bold text-white">Call / WhatsApp</span>
+                                    <a
+                                        href="tel:03286870670"
+                                        className="hover:text-neon-cyan transition-colors font-medium text-text-secondary"
+                                    >
                                         0328 6870670
                                     </a>
                                 </div>
                             </li>
                             <li className="flex items-start gap-2.5">
-                                <WhatsAppIcon className="h-4 w-4 text-black shrink-0 mt-0.5" />
+                                <WhatsAppIcon className="h-4 w-4 text-[#25D366] shrink-0 mt-0.5" />
                                 <div>
-                                    <span className="block text-xs font-bold text-black">WhatsApp Direct</span>
-                                    <a href="https://wa.me/923286870670" target="_blank" rel="noopener noreferrer" className="hover:underline text-black font-semibold">
+                                    <span className="block text-xs font-bold text-white">WhatsApp Direct</span>
+                                    <a
+                                        href="https://wa.me/923286870670"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="hover:underline text-neon-sky font-semibold"
+                                    >
                                         +92 328 6870670
                                     </a>
                                 </div>
                             </li>
                             <li className="flex items-start gap-2.5">
-                                <MapPin className="h-4 w-4 text-black shrink-0 mt-0.5" />
+                                <MapPin className="h-4 w-4 text-neon-cyan shrink-0 mt-0.5" />
                                 <div>
-                                    <span className="block text-xs font-bold text-black">Store Location</span>
-                                    <span className="text-xs leading-snug text-neutral-600 block font-medium">
+                                    <span className="block text-xs font-bold text-white">Store Location</span>
+                                    <span className="text-xs leading-snug text-text-secondary block font-medium">
                                         Al Quresh Phase 2, Sher Shah Road, Multan
                                     </span>
                                 </div>
@@ -163,38 +173,52 @@ export function Footer() {
 
                     {/* Newsletter */}
                     <div>
-                        <h4 className="mb-4 font-sans text-xs font-extrabold uppercase tracking-widest text-black">Stay Connected</h4>
-                        <p className="mb-4 text-sm text-neutral-600 font-medium">Join our exclusive circle for private offers, new releases, and luxury drops.</p>
-                        <form onSubmit={onSubscribe} className="flex flex-col gap-3">
+                        <h4 className="mb-4 font-display text-xs font-extrabold uppercase tracking-[0.2em] text-neon-cyan">
+                            VIP Deals Alert
+                        </h4>
+                        <p className="mb-4 text-sm text-text-secondary font-medium">
+                            Subscribe for New Year flash deals, combo drops, and exclusive member discounts.
+                        </p>
+                        <form onSubmit={onSubscribe} className="flex flex-col gap-2.5">
                             <Input
                                 type="email"
                                 required
                                 placeholder="Enter your email"
                                 aria-label="Email address"
-                                className="bg-white border-neutral-300 text-black rounded-xl h-11 focus-visible:ring-black focus-visible:border-black text-sm placeholder:text-neutral-400 shadow-xs"
+                                className="bg-[#061126] border-neon-sky/30 text-white rounded-xl h-11 focus-visible:ring-neon-cyan text-sm placeholder:text-slate-500"
                             />
                             <Button
                                 type="submit"
                                 size="sm"
-                                className="h-11 rounded-xl bg-black text-white hover:bg-neutral-800 font-extrabold transition-all duration-300 shadow-md"
+                                className="h-11 rounded-full btn-chrome font-extrabold tracking-wide"
                             >
-                                Subscribe
+                                Subscribe Now
                             </Button>
                         </form>
                     </div>
                 </div>
 
-                <div className="mt-14 flex flex-col items-center justify-center gap-4 border-t border-neutral-200 pt-8 sm:flex-row sm:justify-between flex-wrap">
-                    <div className="flex items-center gap-3 text-xs text-neutral-600 text-center font-medium">
-                        <span>© {new Date().getFullYear()} BK Store — BK Tajir (bktajir.com). All rights reserved.</span>
+                <div className="mt-12 flex flex-col items-center justify-center gap-4 border-t border-neon-sky/15 pt-8 sm:flex-row sm:justify-between flex-wrap">
+                    <div className="text-xs text-text-secondary text-center font-medium">
+                        © {new Date().getFullYear()} BK Store — BK Tajir (bktajir.com). All rights reserved.
                     </div>
-                    <div className="flex items-center gap-3 sm:gap-5 text-neutral-600 text-xs flex-wrap justify-center font-medium">
-                        <span className="flex items-center gap-1.5"><Banknote className="h-4 w-4 text-black shrink-0" /> Cash on Delivery</span>
-                        <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-black shrink-0" /> Secure Checkout</span>
+                    <div className="flex items-center gap-4 text-slate-300 text-xs flex-wrap justify-center font-semibold">
+                        <span className="flex items-center gap-1.5">
+                            <Banknote className="h-4 w-4 text-neon-cyan shrink-0" /> Cash on Delivery
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                            <ShieldCheck className="h-4 w-4 text-neon-cyan shrink-0" /> 100% Authentic Guarantee
+                        </span>
                     </div>
-                    <div className="flex gap-4 sm:gap-6 flex-wrap justify-center font-medium">
+                    <div className="flex gap-4 sm:gap-5 flex-wrap justify-center font-medium">
                         {LEGAL_LINKS.map((l) => (
-                            <Link key={l.to} to={l.to} className="text-xs text-neutral-600 transition-colors hover:text-black">{l.label}</Link>
+                            <Link
+                                key={l.to}
+                                to={l.to}
+                                className="text-xs text-text-secondary transition-colors hover:text-neon-cyan"
+                            >
+                                {l.label}
+                            </Link>
                         ))}
                     </div>
                 </div>
@@ -202,4 +226,3 @@ export function Footer() {
         </footer>
     );
 }
-

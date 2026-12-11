@@ -1,95 +1,53 @@
-import { useEffect, useState } from "react";
-import { Star, Flame, ShieldCheck, RefreshCw, Award } from "lucide-react";
+import { useState } from "react";
+import { Megaphone, X } from "lucide-react";
 import { useFlashSaleSetting } from "@/features/admin/api";
 
 export function FlashSaleBar() {
     const { data: flashSale } = useFlashSaleSetting();
+    const [dismissed, setDismissed] = useState(false);
 
-    const [timeLeft, setTimeLeft] = useState<{ hours: number; minutes: number; seconds: number } | null>(null);
+    if (dismissed) return null;
 
-    useEffect(() => {
-        if (!flashSale?.is_active || !flashSale?.ends_at) return;
-
-        const calculateTime = () => {
-            const end = new Date(flashSale.ends_at).getTime();
-            const now = Date.now();
-            const diff = Math.max(0, Math.floor((end - now) / 1000));
-
-            const hours = Math.floor(diff / 3600);
-            const minutes = Math.floor((diff % 3600) / 60);
-            const seconds = diff % 60;
-
-            setTimeLeft({ hours, minutes, seconds });
-        };
-
-        calculateTime();
-        const interval = setInterval(calculateTime, 1000);
-        return () => clearInterval(interval);
-    }, [flashSale]);
-
-    if (!flashSale?.is_active) return null;
-
-    const pad = (n: number) => String(n).padStart(2, "0");
+    const discountPct = flashSale?.discount_percentage && flashSale.discount_percentage > 0
+        ? flashSale.discount_percentage
+        : 40;
 
     return (
         <aside
             role="region"
-            aria-label="Flash Sale Announcement"
-            className="relative z-50 w-full overflow-hidden bg-black text-white shadow-md border-b border-neutral-800 select-none"
+            aria-label="Promotional Announcement"
+            className="relative z-50 w-full overflow-hidden bg-gradient-to-r from-[#020510] via-[#071839] to-[#020510] text-white border-b border-neon-sky/30 shadow-[0_2px_16px_rgba(0,210,255,0.16)] select-none"
         >
-            <div className="container-bk flex h-11 items-center justify-between gap-1.5 sm:gap-2 text-xs font-semibold overflow-hidden min-w-0">
-                {/* Left claim (Desktop) */}
-                <div className="hidden lg:flex items-center gap-2 text-neutral-300">
-                    <span className="uppercase tracking-wider font-extrabold text-[11px] text-white">
-                        LIMITED TIME FLASH SALE
+            {/* Subtle bottom neon filament */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-neon-cyan/70 to-transparent" />
+
+            <div className="container-bk relative flex min-h-9 sm:min-h-10 items-center justify-center py-1.5 pr-9 sm:pr-10">
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center text-[11px] sm:text-xs md:text-[13px] font-semibold leading-tight">
+                    <span className="inline-flex items-center gap-1.5 text-slate-100">
+                        <Megaphone className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-neon-cyan shrink-0 -rotate-12 drop-shadow-[0_0_6px_rgba(0,210,255,0.8)]" />
+                        <span>
+                            New Year Mega Sale – Up to{" "}
+                            <strong className="font-extrabold text-neon-cyan drop-shadow-[0_0_8px_rgba(0,210,255,0.5)]">
+                                {discountPct}% OFF
+                            </strong>
+                        </span>
+                    </span>
+
+                    <span className="text-slate-500 font-normal">|</span>
+
+                    <span className="font-extrabold text-neon-sky tracking-wide">
+                        15 December – 10 Jan
                     </span>
                 </div>
 
-                {/* Center Flash Sale & Timer (All Viewports) */}
-                <div className="flex flex-1 lg:flex-none items-center justify-center gap-1.5 sm:gap-3 mx-auto lg:mx-0 min-w-0 overflow-hidden">
-                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                        <span className="font-extrabold uppercase tracking-widest text-white flex items-center gap-1 truncate text-[10px] sm:text-xs">
-                            <Flame className="h-4 w-4 fill-white text-white animate-pulse" />
-                            {flashSale.sale_title || "LIMITED TIME FLASH SALE"}
-                        </span>
-
-                        {/* Live Countdown Clock */}
-                        {timeLeft && (
-                            <div className="flex items-center gap-1 font-mono text-xs sm:text-sm font-bold text-white bg-neutral-900 px-2.5 py-0.5 rounded-md border border-neutral-700 shadow-inner">
-                                <span className="w-4 sm:w-5 text-center">{pad(timeLeft.hours)}</span>
-                                <span className="animate-pulse text-neutral-400">:</span>
-                                <span className="w-4 sm:w-5 text-center">{pad(timeLeft.minutes)}</span>
-                                <span className="animate-pulse text-neutral-400">:</span>
-                                <span className="w-4 sm:w-5 text-center">{pad(timeLeft.seconds)}</span>
-                            </div>
-                        )}
-
-                        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase text-white tracking-wider shadow-xs">
-                            <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping" />
-                            LIVE
-                        </span>
-                    </div>
-
-                    {/* Badge Pill */}
-                    <div className="rounded-full bg-white px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[11px] font-extrabold text-black shadow-md uppercase tracking-wide transition-transform hover:scale-105 shrink-0 whitespace-nowrap">
-                        {flashSale.badge_text || `SPECIAL OFFER`}
-                    </div>
-                </div>
-
-                {/* Right claim (Desktop) */}
-                <div className="hidden lg:flex items-center gap-3">
-                    <div className="flex items-center gap-1 text-white">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                            <Star key={i} className="h-3 w-3 fill-white text-white" />
-                        ))}
-                        <span className="text-[10px] text-neutral-300 font-medium ml-1">18M+ Happy Customers</span>
-                    </div>
-                    <span className="text-neutral-600">•</span>
-                    <div className="flex items-center gap-1.5 text-neutral-300">
-                        <Award className="h-3.5 w-3.5 text-white" />
-                        <span className="uppercase tracking-wider font-medium text-[11px]">FREE EXPRESS DELIVERY</span>
-                    </div>
-                </div>
+                <button
+                    type="button"
+                    onClick={() => setDismissed(true)}
+                    aria-label="Dismiss announcement"
+                    className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-slate-300/80 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                    <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </button>
             </div>
         </aside>
     );

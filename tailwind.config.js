@@ -6,10 +6,10 @@ export default {
         container: {
             center: true,
             padding: {
-                DEFAULT: "1.5rem",
+                DEFAULT: "1rem",
                 sm: "1.5rem",
-                lg: "3rem",
-                xl: "5rem",
+                lg: "2.5rem",
+                xl: "4rem",
             },
             screens: {
                 "2xl": "1440px",
@@ -17,44 +17,43 @@ export default {
         },
         extend: {
             colors: {
-                // BK Tajir palette tokens — TIMELESS LUXURY BLACK & WHITE PALETTE
+                // BK Store — Cosmic Midnight Electric Blue, Cyan & Metallic Chrome Palette
                 bg: {
-                    primary: "#FFFFFF",
-                    secondary: "#F6F6F6",
-                    light: "#FAFAFA",
-                    surface: "#111111",
+                    primary: "#030816",
+                    secondary: "#071126",
+                    light: "#0C1B38",
+                    surface: "#050D1F",
                 },
-                accent: {
-                    black: "#000000",
-                    noir: "#0D0D0D",
-                    charcoal: "#1F1F1F",
-                    silver: "#E5E7EB",
-                    platinum: "#F3F4F6",
+                neon: {
+                    cyan: "#00D2FF",
+                    sky: "#38BDF8",
+                    blue: "#1475FF",
+                    royal: "#0A4BFF",
+                    gold: "#FBBF24",
                 },
                 pak: {
-                    green: "#000000",
-                    emerald: "#171717",
-                    gold: "#262626",
-                    "gold-hover": "#000000",
+                    green: "#0A4BFF",
+                    emerald: "#1475FF",
+                    gold: "#00D2FF",
+                    "gold-hover": "#38BDF8",
                 },
                 btn: {
-                    primary: "#000000",
-                    "primary-hover": "#262626",
+                    primary: "#1475FF",
+                    "primary-hover": "#00A6FF",
                 },
                 text: {
-                    primary: "#0A0A0A",
-                    secondary: "#525252",
-                    // Derived for dark surfaces (AA contrast)
-                    dark: "#0D0D0D",
-                    muted: "#737373",
-                    pak: "#0A0A0A",
+                    primary: "#F8FAFC",
+                    secondary: "#94A9C9",
+                    dark: "#030816",
+                    muted: "#647D9E",
+                    pak: "#38BDF8",
                 },
                 state: {
                     success: "#10B981",
-                    danger: "#DC2626",
+                    danger: "#EF4444",
                     warning: "#F59E0B",
                 },
-                // shadcn/ui semantic tokens mapped to BK palette
+                // shadcn/ui semantic tokens
                 border: "hsl(var(--border))",
                 input: "hsl(var(--input))",
                 ring: "hsl(var(--ring))",
@@ -90,15 +89,16 @@ export default {
                 },
             },
             fontFamily: {
-                serif: ["Plus Jakarta Sans", "Poppins", "system-ui", "sans-serif"],
+                display: ["Montserrat", "Plus Jakarta Sans", "Poppins", "system-ui", "sans-serif"],
+                serif: ["Montserrat", "Plus Jakarta Sans", "Poppins", "system-ui", "sans-serif"],
                 sans: ["Plus Jakarta Sans", "Poppins", "system-ui", "sans-serif"],
+                orbitron: ["Orbitron", "Montserrat", "monospace"],
             },
             fontSize: {
-                // Type scale from 02_UI_UX_System.md
-                "display-1": ["3rem", { lineHeight: "3.5rem", fontWeight: "600" }],
-                "display-2": ["2.25rem", { lineHeight: "2.75rem", fontWeight: "600" }],
-                "display-3": ["1.75rem", { lineHeight: "2.25rem", fontWeight: "500" }],
-                "display-4": ["1.375rem", { lineHeight: "1.875rem", fontWeight: "500" }],
+                "display-1": ["3rem", { lineHeight: "3.5rem", fontWeight: "800" }],
+                "display-2": ["2.25rem", { lineHeight: "2.75rem", fontWeight: "800" }],
+                "display-3": ["1.75rem", { lineHeight: "2.25rem", fontWeight: "700" }],
+                "display-4": ["1.375rem", { lineHeight: "1.875rem", fontWeight: "700" }],
                 "body-lg": ["1.125rem", { lineHeight: "1.75rem" }],
                 caption: ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.04em" }],
             },
@@ -108,8 +108,11 @@ export default {
                 "3xl": "1.5rem",
             },
             boxShadow: {
-                soft: "0 4px 20px -2px rgba(0, 0, 0, 0.08)",
-                "soft-lg": "0 12px 40px -4px rgba(0, 0, 0, 0.12)",
+                soft: "0 4px 24px -2px rgba(0, 12, 36, 0.6)",
+                "soft-lg": "0 12px 40px -4px rgba(0, 18, 56, 0.75)",
+                neon: "0 0 18px rgba(0, 210, 255, 0.28), inset 0 0 12px rgba(20, 117, 255, 0.14)",
+                "neon-strong": "0 0 28px rgba(0, 210, 255, 0.45), 0 0 60px rgba(20, 117, 255, 0.25)",
+                chrome: "0 6px 24px rgba(0, 210, 255, 0.35), inset 0 2px 2px rgba(255, 255, 255, 0.9), inset 0 -3px 6px rgba(100, 116, 139, 0.5)",
             },
             keyframes: {
                 "accordion-down": {
@@ -139,6 +142,10 @@ export default {
                     "0%": { transform: "translateX(0%)" },
                     "100%": { transform: "translateX(-50%)" },
                 },
+                "pulse-glow": {
+                    "0%, 100%": { opacity: "0.75", filter: " brightness(1)" },
+                    "50%": { opacity: "1", filter: "brightness(1.25)" },
+                },
             },
             animation: {
                 "accordion-down": "accordion-down 0.2s ease-out",
@@ -148,6 +155,7 @@ export default {
                 "slide-up": "slide-up 0.25s ease-out",
                 "slide-down": "slide-down 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
                 marquee: "marquee 25s linear infinite",
+                "pulse-glow": "pulse-glow 3s ease-in-out infinite",
             },
         },
     },

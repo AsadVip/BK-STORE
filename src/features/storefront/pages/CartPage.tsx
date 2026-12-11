@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { Minus, Plus, ShoppingBag, Trash2, ArrowRight, ShieldCheck, Sparkles, Package, Gift, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useGuestCart } from "@/lib/cart/guest-cart";
-import { useAuth } from "@/app/providers/AuthProvider";
 import { supabase } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -32,7 +31,6 @@ export default function CartPage() {
 
     const [couponInput, setCouponInput] = useState("");
     const [couponLoading, setCouponLoading] = useState(false);
-    const { user } = useAuth();
     const { toast } = useToast();
     const navigate = useNavigate();
 
@@ -56,7 +54,6 @@ export default function CartPage() {
                 return;
             }
 
-            // Fallback for promotional campaigns if database RPC isn't available
             if (code === "BK10" || code === "TAJIR10" || code === "WELCOME10") {
                 setCoupon(code, 10);
                 setCouponInput("");
@@ -65,15 +62,15 @@ export default function CartPage() {
                 setCoupon(code, 15);
                 setCouponInput("");
                 toast({ title: "VIP Coupon applied!", description: "15% VIP discount applied to your cart.", variant: "success" });
-            } else if (code === "TAJIR20") {
-                setCoupon(code, 20);
+            } else if (code === "TAJIR20" || code === "NEWYEAR25") {
+                setCoupon(code, code === "NEWYEAR25" ? 25 : 20);
                 setCouponInput("");
-                toast({ title: "Special Coupon applied!", description: "20% discount applied to your cart.", variant: "success" });
+                toast({ title: "Special Coupon applied!", description: "Extra discount applied to your cart.", variant: "success" });
             } else {
                 toast({
                     title: "Invalid Coupon",
                     description: result?.message || `Coupon code "${code}" is not valid. Try TAJIR10 for 10% off.`,
-                    variant: "destructive"
+                    variant: "destructive",
                 });
             }
         } catch {
@@ -100,11 +97,14 @@ export default function CartPage() {
                 <EmptyState
                     icon={ShoppingBag}
                     title="Your cart is empty"
-                    description="Explore our luxury watch & shoe collection and add items to your cart."
+                    description="Explore our luxury watch, earbuds & shoe collection and add items to your cart."
                     action={
-                        <Button asChild size="lg" className="rounded-2xl px-10 h-12 bg-btn-primary text-white font-bold shadow-md">
-                            <Link to="/shop">Explore Collection <ArrowRight className="h-4 w-4 ml-2" /></Link>
-                        </Button>
+                        <Link
+                            to="/shop"
+                            className="inline-flex items-center gap-2 rounded-full btn-chrome px-8 py-3.5 font-display text-xs sm:text-sm font-black uppercase tracking-wider"
+                        >
+                            Explore Collection <ArrowRight className="h-4 w-4" />
+                        </Link>
                     }
                 />
             </div>
@@ -112,26 +112,28 @@ export default function CartPage() {
     }
 
     return (
-        <div className="container-bk py-12 animate-page-fade">
+        <div className="container-bk py-10 sm:py-12 animate-page-fade">
             {/* Step indicator */}
-            <div className="mb-10 flex items-center justify-center gap-3 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-text-secondary">
-                <span className="flex items-center gap-1.5 text-btn-primary font-extrabold">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-btn-primary text-white text-xs">1</span>
+            <div className="mb-9 flex items-center justify-center gap-3 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-text-secondary">
+                <span className="flex items-center gap-1.5 text-neon-cyan font-extrabold">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full btn-electric text-white text-xs">1</span>
                     <span className="hidden sm:inline">Shopping Cart</span>
                 </span>
-                <span className="h-0.5 w-8 sm:w-12 bg-btn-primary/40" />
+                <span className="h-0.5 w-8 sm:w-12 bg-neon-sky/40" />
                 <span className="flex items-center gap-1.5 text-text-secondary opacity-60">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-xs">2</span>
-                    <span className="hidden sm:inline">Checkout & Payment</span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-neon-sky/30 text-xs">2</span>
+                    <span className="hidden sm:inline">Checkout &amp; Payment</span>
                 </span>
-                <span className="h-0.5 w-8 sm:w-12 bg-border" />
+                <span className="h-0.5 w-8 sm:w-12 bg-neon-sky/20" />
                 <span className="flex items-center gap-1.5 text-text-secondary opacity-60">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-xs">3</span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-neon-sky/30 text-xs">3</span>
                     <span className="hidden sm:inline">Confirmation</span>
                 </span>
             </div>
 
-            <h1 className="mb-8 font-serif text-3xl sm:text-4xl font-extrabold text-text-primary">Your Cart</h1>
+            <h1 className="mb-7 font-display text-2xl sm:text-4xl font-black text-white">
+                Your <span className="text-neon-cyan">Cart</span>
+            </h1>
 
             <div className="grid gap-8 lg:grid-cols-[1fr_380px] items-start">
                 {/* Items List */}
@@ -145,55 +147,56 @@ export default function CartPage() {
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, x: -32, scale: 0.95 }}
                                 transition={{ duration: 0.25 }}
-                                className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-xs transition-all hover:border-black hover:shadow-md"
+                                className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl neon-card p-4 sm:p-5 transition-all hover:border-neon-cyan/65"
                             >
                                 {/* Product Info */}
                                 <div className="flex items-center gap-4 flex-1 min-w-0">
-                                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-50 border border-neutral-200 shadow-inner">
+                                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#030816] border border-neon-sky/25">
                                         {item.image_url ? (
                                             <img src={item.image_url} alt={item.product_name} className="h-full w-full object-cover" />
                                         ) : (
-                                            <div className="flex h-full w-full items-center justify-center font-serif text-lg text-black font-bold">BK</div>
+                                            <div className="flex h-full w-full items-center justify-center font-display text-lg text-chrome font-black">BK</div>
                                         )}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <h3 className="font-serif font-bold text-base text-black line-clamp-1">{item.product_name}</h3>
+                                        <h3 className="font-display font-bold text-sm sm:text-base text-white line-clamp-1">
+                                            {item.product_name}
+                                        </h3>
                                         {item.variant_name && (
-                                            <p className="text-xs text-neutral-500 mt-0.5">{item.variant_name}</p>
+                                            <p className="text-xs text-text-secondary mt-0.5">{item.variant_name}</p>
                                         )}
-                                        <p className="font-serif font-extrabold text-black mt-1.5 text-base">
+                                        <p className="font-sans font-extrabold text-neon-cyan mt-1.5 text-sm sm:text-base">
                                             {formatCurrency(item.unit_price)}
-                                            <span className="text-xs font-normal text-neutral-500 ml-1">per item</span>
+                                            <span className="text-xs font-normal text-text-secondary ml-1">per item</span>
                                         </p>
                                     </div>
                                 </div>
 
                                 {/* Qty + Total + Delete */}
-                                <div className="flex items-center justify-between w-full sm:w-auto gap-4 pt-3 sm:pt-0 border-t sm:border-t-0 border-neutral-200">
-                                    {/* Quantity Controls */}
-                                    <div className="flex items-center rounded-xl border border-neutral-200 bg-white overflow-hidden shadow-2xs">
+                                <div className="flex items-center justify-between w-full sm:w-auto gap-4 pt-3 sm:pt-0 border-t sm:border-t-0 border-neon-sky/20">
+                                    <div className="flex items-center rounded-xl border border-neon-sky/35 bg-[#040B1D] overflow-hidden">
                                         <button
                                             onClick={() => updateQuantity(item.variant_id, item.quantity - 1)}
-                                            className="flex h-9 w-9 items-center justify-center text-neutral-600 hover:bg-neutral-100 hover:text-black transition-colors"
+                                            className="flex h-9 w-9 items-center justify-center text-slate-300 hover:text-neon-cyan transition-colors"
                                         >
                                             <Minus className="h-3.5 w-3.5" />
                                         </button>
-                                        <span className="w-9 text-center text-sm font-extrabold text-black">{item.quantity}</span>
+                                        <span className="w-9 text-center text-sm font-extrabold text-white">{item.quantity}</span>
                                         <button
                                             onClick={() => updateQuantity(item.variant_id, item.quantity + 1)}
-                                            className="flex h-9 w-9 items-center justify-center text-neutral-600 hover:bg-neutral-100 hover:text-black transition-colors"
+                                            className="flex h-9 w-9 items-center justify-center text-slate-300 hover:text-neon-cyan transition-colors"
                                         >
                                             <Plus className="h-3.5 w-3.5" />
                                         </button>
                                     </div>
 
-                                    <span className="font-serif font-extrabold text-black text-base min-w-[80px] text-right">
+                                    <span className="font-sans font-extrabold text-white text-base min-w-[80px] text-right">
                                         {formatCurrency(item.unit_price * item.quantity)}
                                     </span>
 
                                     <button
                                         onClick={() => removeItem(item.variant_id)}
-                                        className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                                        className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-all"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </button>
@@ -203,36 +206,38 @@ export default function CartPage() {
                     </AnimatePresence>
 
                     {/* Free shipping banner */}
-                    <div className="rounded-2xl bg-neutral-50 border border-neutral-200 p-4 flex items-center gap-3">
-                        <Package className="h-5 w-5 text-black shrink-0" />
-                        <p className="text-xs font-bold text-black">FREE Delivery on all orders across Pakistan! 🎉</p>
+                    <div className="rounded-2xl neon-card p-4 flex items-center gap-3">
+                        <Package className="h-5 w-5 text-neon-cyan shrink-0" />
+                        <p className="text-xs font-bold text-slate-100">
+                            <span className="text-neon-cyan">FREE Delivery</span> on all orders across Pakistan!
+                        </p>
                     </div>
                 </div>
 
                 {/* Summary Card */}
-                <div className="rounded-3xl border border-neutral-200 bg-white p-6 space-y-5 shadow-sm sticky top-24">
-                    <h2 className="font-serif font-bold text-xl text-black flex items-center gap-2">
-                        <Sparkles className="h-5 w-5 text-black" /> Order Summary
+                <div className="rounded-3xl neon-card p-6 space-y-5 lg:sticky lg:top-24">
+                    <h2 className="font-display font-extrabold text-lg sm:text-xl text-white flex items-center gap-2">
+                        <Sparkles className="h-5 w-5 text-neon-cyan" /> Order Summary
                     </h2>
 
                     {/* Coupon Input / Active Badge */}
                     <div className="space-y-2">
-                        <label className="text-xs font-bold text-neutral-600 uppercase tracking-wider flex items-center gap-1.5">
-                            <Gift className="h-3.5 w-3.5 text-black" /> Promo / Coupon Code
+                        <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                            <Gift className="h-3.5 w-3.5 text-neon-cyan" /> Promo / Coupon Code
                         </label>
                         {couponCode ? (
-                            <div className="flex items-center justify-between rounded-xl border border-black bg-neutral-50 px-3.5 py-2.5">
+                            <div className="flex items-center justify-between rounded-xl border border-neon-cyan/50 bg-neon-blue/15 px-3.5 py-2.5">
                                 <div className="flex items-center gap-2">
-                                    <span className="font-mono text-xs font-bold text-black uppercase tracking-wider">
+                                    <span className="font-mono text-xs font-bold text-neon-cyan uppercase tracking-wider">
                                         {couponCode}
                                     </span>
-                                    <span className="text-[11px] text-emerald-600 font-semibold">
+                                    <span className="text-[11px] text-emerald-400 font-semibold">
                                         (−{formatCurrency(discount)} applied)
                                     </span>
                                 </div>
                                 <button
                                     onClick={handleRemoveCoupon}
-                                    className="p-1 rounded-md text-black hover:bg-neutral-200 transition-colors"
+                                    className="p-1 rounded-md text-slate-200 hover:bg-white/10 transition-colors"
                                     title="Remove coupon"
                                 >
                                     <X className="h-3.5 w-3.5" />
@@ -244,65 +249,60 @@ export default function CartPage() {
                                     value={couponInput}
                                     onChange={(e) => setCouponInput(e.target.value)}
                                     placeholder="Enter code (e.g. TAJIR10)"
-                                    className="uppercase text-xs font-bold tracking-wider bg-white border-neutral-200"
+                                    className="uppercase text-xs font-bold tracking-wider bg-[#040B1D] border-neon-sky/30 text-white"
                                     onKeyDown={(e) => e.key === "Enter" && applyCoupon()}
                                     disabled={couponLoading}
                                 />
                                 <Button
                                     onClick={applyCoupon}
                                     disabled={couponLoading || !couponInput.trim()}
-                                    className="shrink-0 font-bold rounded-xl bg-black text-white hover:bg-neutral-800"
+                                    className="shrink-0 font-bold rounded-xl btn-electric text-white"
                                 >
-                                    {couponLoading ? "Checking..." : "Apply"}
+                                    {couponLoading ? "..." : "Apply"}
                                 </Button>
                             </div>
                         )}
                     </div>
 
                     {/* Price Breakdown */}
-                    <div className="space-y-3 text-sm border-t border-neutral-200 pt-4">
-                        <div className="flex justify-between text-neutral-600">
+                    <div className="space-y-3 text-sm border-t border-neon-sky/20 pt-4">
+                        <div className="flex justify-between text-text-secondary">
                             <span>Subtotal ({items.length} items)</span>
-                            <span className="font-bold text-black">{formatCurrency(subtotal)}</span>
+                            <span className="font-bold text-white">{formatCurrency(subtotal)}</span>
                         </div>
                         {discount > 0 && (
-                            <div className="flex justify-between font-medium">
-                                <span className="text-emerald-600">
-                                    Promo Discount {couponCode ? `(${couponCode})` : ""}
-                                </span>
-                                <span className="text-emerald-600 font-bold">
-                                    −{formatCurrency(discount)}
-                                </span>
+                            <div className="flex justify-between font-medium text-emerald-400">
+                                <span>Promo Discount {couponCode ? `(${couponCode})` : ""}</span>
+                                <span className="font-bold">−{formatCurrency(discount)}</span>
                             </div>
                         )}
-                        <div className="flex justify-between text-neutral-600">
+                        <div className="flex justify-between text-text-secondary">
                             <span>Delivery Shipping</span>
                             <span>
                                 {shipping === 0 ? (
-                                    <span className="font-bold text-black uppercase text-xs">FREE</span>
+                                    <span className="font-extrabold text-neon-cyan uppercase text-xs">FREE</span>
                                 ) : (
-                                    formatCurrency(shipping)
+                                    <span className="text-white">{formatCurrency(shipping)}</span>
                                 )}
                             </span>
                         </div>
-                        <div className="flex justify-between border-t border-neutral-200 pt-3 text-base font-extrabold text-black">
+                        <div className="flex justify-between border-t border-neon-sky/20 pt-3 text-base font-extrabold text-white">
                             <span>Total Payable</span>
-                            <span className="font-serif text-2xl text-black">{formatCurrency(total)}</span>
+                            <span className="font-display text-2xl text-neon-cyan">{formatCurrency(total)}</span>
                         </div>
                     </div>
 
-                    <Button
-                        size="lg"
+                    <button
+                        type="button"
                         onClick={() => navigate("/checkout")}
-                        className="w-full rounded-xl bg-black text-white font-bold h-13 shadow-md hover:bg-neutral-800 transition-all"
+                        className="w-full rounded-full btn-chrome font-display font-black h-12 sm:h-13 text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2"
                     >
-                        Proceed to Checkout <ArrowRight className="h-4 w-4 ml-2" />
-                    </Button>
+                        Proceed to Checkout <ArrowRight className="h-4 w-4" />
+                    </button>
 
-                    {/* Trust badges */}
-                    <div className="flex items-center justify-center gap-4 pt-2 text-[10px] text-text-secondary font-semibold">
+                    <div className="flex items-center justify-center gap-3 pt-1 text-[10px] text-text-secondary font-semibold flex-wrap">
                         <span className="flex items-center gap-1">
-                            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Secure Checkout
+                            <ShieldCheck className="h-3.5 w-3.5 text-neon-cyan" /> Secure Checkout
                         </span>
                         <span>·</span>
                         <span>Cash on Delivery</span>
