@@ -7,9 +7,11 @@ export function QueryProvider({ children }: { children: ReactNode }) {
             new QueryClient({
                 defaultOptions: {
                     queries: {
-                        staleTime: 60 * 1000, // 1 min default; tuned per-query where needed
+                        staleTime: 2 * 60 * 1000, // Cache reads for 2 min to absorb live ad traffic spikes
+                        gcTime: 15 * 60 * 1000,
                         refetchOnWindowFocus: false,
-                        retry: 1,
+                        retry: 2,
+                        retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 6000),
                     },
                 },
             }),

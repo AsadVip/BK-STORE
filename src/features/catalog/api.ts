@@ -127,7 +127,7 @@ export function useProduct(slug: string | undefined) {
             } as ProductWithRelations;
         },
         enabled: !!slug,
-        staleTime: 5 * 1000,
+        staleTime: 60 * 1000,
     });
 }
 
@@ -157,7 +157,7 @@ export function useProductVariantsById(productId: string | undefined) {
             }));
         },
         enabled: !!productId,
-        staleTime: 10 * 1000,
+        staleTime: 60 * 1000,
     });
 }
 
@@ -178,7 +178,7 @@ export function useProductDetailsById(productId: string | undefined) {
             return data as Product;
         },
         enabled: !!productId,
-        staleTime: 10 * 1000,
+        staleTime: 2 * 60 * 1000,
     });
 }
 
@@ -327,7 +327,7 @@ export function useProducts(filters: ShopFilters = {}) {
             const total = count ?? 0;
             return { items, total, pages: Math.max(1, Math.ceil(total / pageSize)) };
         },
-        staleTime: 5 * 1000,
+        staleTime: 2 * 60 * 1000,
     });
 }
 
@@ -391,7 +391,7 @@ export function useProductReviews(productId: string | undefined) {
             return data;
         },
         enabled: !!productId,
-        staleTime: 5 * 1000,
+        staleTime: 60 * 1000,
     });
 }
 

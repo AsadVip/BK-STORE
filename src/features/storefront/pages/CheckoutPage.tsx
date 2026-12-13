@@ -45,6 +45,7 @@ export default function CheckoutPage() {
     const [checkoutCoupon, setCheckoutCoupon] = useState("");
     const [checkingCoupon, setCheckingCoupon] = useState(false);
     const initiatedCheckoutRef = useRef(false);
+    const submittingRef = useRef(false);
 
     useEffect(() => {
         if (!initiatedCheckoutRef.current && items.length > 0 && !orderPlaced) {
@@ -156,6 +157,8 @@ export default function CheckoutPage() {
 
     const handlePlaceOrder = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (submittingRef.current) return;
+
         if (!form.email || !form.firstName || !form.address || !form.city || !form.phone) {
             toast({ title: "Please fill in all required fields", variant: "destructive" });
             return;
@@ -183,6 +186,7 @@ export default function CheckoutPage() {
         const cleanBillingCity = sanitizeText(form.billingCity);
         const cleanBillingPostalCode = sanitizeText(form.billingPostalCode);
 
+        submittingRef.current = true;
         setSubmitting(true);
 
         // --- USER BAN SYSTEM ENFORCEMENT CHECK ---
@@ -200,6 +204,7 @@ export default function CheckoutPage() {
                     }
                 }
                 if (isBanned) {
+                    submittingRef.current = false;
                     setSubmitting(false);
                     toast({
                         title: "Account Restricted",
@@ -218,6 +223,7 @@ export default function CheckoutPage() {
             // High-uniqueness chronological order number format
             const orderNum = `BKT-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
             const nowIso = new Date().toISOString();
+            const trackingNum = `TRK-${Math.floor(10000000 + Math.random() * 90000000)}`;
 
             const cartItemsPayload = items.map((item) => ({
                 product_id: item.product_id,
@@ -252,31 +258,9 @@ export default function CheckoutPage() {
             localStorage.setItem("bk_customer_email", emailClean);
             localStorage.setItem("bk_last_order_number", orderNum);
 
-            // Attempt automatic account creation in Supabase Auth if not logged in
-            let assignedUserId = user?.id ?? null;
-            if (!assignedUserId) {
-                try {
-                    const autoPassword = `BK${Math.floor(100000 + Math.random() * 900000)}!`;
-                    const { data: authResult } = await supabase.auth.signUp({
-                        email: emailClean,
-                        password: autoPassword,
-                        options: {
-                            data: {
-                                first_name: cleanFirstName,
-                                last_name: cleanLastName,
-                                phone: cleanPhone,
-                            },
-                        },
-                    });
-                    if (authResult?.user) {
-                        assignedUserId = authResult.user.id;
-                    }
-                } catch (authErr) {
-                    console.warn("Notice auto signing up customer:", authErr);
-                }
-            }
+            const assignedUserId = user?.id ?? null;
 
-            // Core guaranteed fields on public.orders table
+            // Core fields on public.orders table
             const corePayload: any = {
                 order_number: orderNum,
                 user_id: assignedUserId,
@@ -291,7 +275,7 @@ export default function CheckoutPage() {
                 placed_at: nowIso,
                 created_at: nowIso,
                 carrier: "Leopard Courier / TCS",
-                tracking_number: `TRK-${Math.floor(10000000 + Math.random() * 90000000)}`,
+                tracking_number: trackingNum,
                 estimated_delivery: new Date(Date.now() + 3 * 86400000).toISOString(),
                 items: cartItemsPayload,
                 order_items: cartItemsPayload,
@@ -311,54 +295,16 @@ export default function CheckoutPage() {
 
             let orderData: any = null;
 
-            try {
-                let { data, error } = await (supabase.from("orders" as never) as any)
-                    .insert(corePayload)
-                    .select()
-                    .single();
+            const isBannedError = (msg?: string) =>
+                Boolean(msg && msg.includes("restricted from placing new orders"));
 
-                if (error) {
-                    if (error.message && error.message.includes("restricted from placing new orders")) {
-                        setSubmitting(false);
-                        toast({
-                            title: "Account Restricted",
-                            description: "Your account has been restricted from placing new orders. Please contact support.",
-                            variant: "destructive",
-                            duration: 8000,
-                        });
-                        return;
-                    }
+            let { data, error } = await (supabase.from("orders" as never) as any)
+                .insert(corePayload)
+                .select()
+                .single();
 
-                    console.warn("Full payload insert notice:", error);
-                    const retryPayload = { ...corePayload };
-                    delete retryPayload.items;
-                    delete retryPayload.order_items;
-
-                    const retry = await (supabase.from("orders" as never) as any)
-                        .insert(retryPayload)
-                        .select()
-                        .single();
-
-                    if (!retry.error) {
-                        data = retry.data;
-                    } else {
-                        if (retry.error.message && retry.error.message.includes("restricted from placing new orders")) {
-                            setSubmitting(false);
-                            toast({
-                                title: "Account Restricted",
-                                description: "Your account has been restricted from placing new orders. Please contact support.",
-                                variant: "destructive",
-                                duration: 8000,
-                            });
-                            return;
-                        }
-                        console.error("Supabase order core insert error:", retry.error);
-                    }
-                }
-                orderData = data;
-            } catch (e: any) {
-                if (e?.message && e.message.includes("restricted from placing new orders")) {
-                    setSubmitting(false);
+            if (error) {
+                if (isBannedError(error.message)) {
                     toast({
                         title: "Account Restricted",
                         description: "Your account has been restricted from placing new orders. Please contact support.",
@@ -367,64 +313,133 @@ export default function CheckoutPage() {
                     });
                     return;
                 }
-                console.warn("Supabase order exception:", e);
+
+                // Fallback 1: omit JSON item array columns if schema stores items in order_items only
+                const retryPayload = { ...corePayload };
+                delete retryPayload.items;
+                delete retryPayload.order_items;
+
+                const retry = await (supabase.from("orders" as never) as any)
+                    .insert(retryPayload)
+                    .select()
+                    .single();
+
+                if (!retry.error) {
+                    data = retry.data;
+                } else if (isBannedError(retry.error.message)) {
+                    toast({
+                        title: "Account Restricted",
+                        description: "Your account has been restricted from placing new orders. Please contact support.",
+                        variant: "destructive",
+                        duration: 8000,
+                    });
+                    return;
+                } else {
+                    // Fallback 2: strict base schema columns from database.ts
+                    const minimalPayload = {
+                        order_number: orderNum,
+                        user_id: assignedUserId,
+                        guest_email: emailClean,
+                        status: "pending",
+                        currency: "PKR",
+                        subtotal,
+                        discount_total: discount,
+                        shipping_total: shipping,
+                        tax_total: 0,
+                        grand_total: total,
+                        coupon_code: couponCode || null,
+                        tracking_number: trackingNum,
+                        placed_at: nowIso,
+                        shipping_address: corePayload.shipping_address,
+                        billing_address: finalBillingAddress,
+                    };
+                    const minimalRes = await (supabase.from("orders" as never) as any)
+                        .insert(minimalPayload)
+                        .select()
+                        .single();
+                    if (minimalRes.error) {
+                        throw new Error(minimalRes.error.message || "Unable to submit order. Please try again.");
+                    }
+                    data = minimalRes.data;
+                }
+            }
+            orderData = data;
+
+            // Parallel post-order tasks (relational items, guest profile sync, push notification, stock updates)
+            const postTasks: Promise<unknown>[] = [];
+
+            if (orderData?.id) {
+                const dbItems = items.map((item: any) => {
+                    const pName = item.product_name || item.name || "Product Item";
+                    const uPrice = Number(item.unit_price || item.price || 0);
+                    const qty = Number(item.quantity || 1);
+                    return {
+                        order_id: orderData.id,
+                        product_id: item.product_id,
+                        variant_id: item.variant_id ?? null,
+                        product_name: pName,
+                        variant_name: item.variant_name ?? null,
+                        sku: item.sku || `${item.product_id}-default`,
+                        quantity: qty,
+                        unit_price: uPrice,
+                        total_price: uPrice * qty,
+                        line_total: uPrice * qty,
+                        image_url: item.image_url ?? null,
+                    };
+                });
+                postTasks.push(
+                    (supabase.from("order_items" as never) as any).insert(dbItems),
+                );
             }
 
-            // Insert rows into order_items table for relational querying
-            if (orderData?.id) {
-                try {
-                    const dbItems = items.map((item: any) => {
-                        const pName = item.product_name || item.name || "Product Item";
-                        const uPrice = Number(item.unit_price || item.price || 0);
-                        const qty = Number(item.quantity || 1);
-                        return {
-                            order_id: orderData.id,
-                            product_id: item.product_id,
-                            variant_id: item.variant_id ?? null,
-                            product_name: pName,
-                            variant_name: item.variant_name ?? null,
-                            quantity: qty,
-                            unit_price: uPrice,
-                            total_price: uPrice * qty,
-                            line_total: uPrice * qty,
-                        };
-                    });
-                    await (supabase.from("order_items" as never) as any).insert(dbItems);
-                } catch (itemsErr) {
-                    console.warn("Notice inserting order_items rows:", itemsErr);
+            postTasks.push(
+                (supabase.rpc as any)("ensure_customer_profile", {
+                    p_email: emailClean,
+                    p_first_name: cleanFirstName,
+                    p_last_name: cleanLastName,
+                    p_phone: cleanPhone,
+                }),
+            );
+
+            postTasks.push(
+                sendAdminOrderPushNotification({
+                    title: "🔔 New Order Received",
+                    body: `${cleanFirstName} ${cleanLastName} placed Order #${orderNum} for PKR ${total.toLocaleString()}`,
+                    orderNumber: orderNum,
+                    customerName: `${cleanFirstName} ${cleanLastName}`,
+                    totalAmount: total,
+                    url: "/admin/orders",
+                }),
+            );
+
+            for (const item of items) {
+                if (item.variant_id) {
+                    postTasks.push(
+                        (async () => {
+                            const { data: v } = await supabase
+                                .from("product_variants")
+                                .select("stock_quantity")
+                                .eq("id", item.variant_id)
+                                .maybeSingle();
+                            if (v && (v as any).stock_quantity !== undefined) {
+                                const currentStock = Number((v as any).stock_quantity) || 0;
+                                const newStock = Math.max(0, currentStock - item.quantity);
+                                await supabase
+                                    .from("product_variants")
+                                    .update({ stock_quantity: newStock } as never)
+                                    .eq("id", item.variant_id);
+                            }
+                        })(),
+                    );
                 }
             }
 
-            // 1. Ensure Customer Profile in Supabase (Automatic Guest Account / Profile Creation)
-            try {
-                await (supabase.rpc as any)("ensure_customer_profile", {
-                    p_email: emailClean,
-                    p_first_name: form.firstName,
-                    p_last_name: form.lastName,
-                    p_phone: form.phone,
-                });
-            } catch (profErr) {
-                console.warn("Notice updating customer profile:", profErr);
-            }
-
-            // 2. Dispatch FCM Push Notification & Save to Admin Notification Center
-            try {
-                await sendAdminOrderPushNotification({
-                    title: "🔔 New Order Received",
-                    body: `${form.firstName} ${form.lastName} placed Order #${orderNum} for PKR ${total.toLocaleString()}`,
-                    orderNumber: orderNum,
-                    customerName: `${form.firstName} ${form.lastName}`,
-                    totalAmount: total,
-                    url: "/admin/orders",
-                });
-            } catch (notifErr) {
-                console.warn("Notice dispatching FCM push notification:", notifErr);
-            }
+            await Promise.allSettled(postTasks);
 
             const savedOrderObj = {
                 id: orderData?.id || `local-${Date.now()}`,
                 order_number: orderNum,
-                user_id: user?.id ?? null,
+                user_id: assignedUserId,
                 guest_email: emailClean,
                 email: emailClean,
                 status: "pending",
@@ -435,15 +450,15 @@ export default function CheckoutPage() {
                 items: cartItemsPayload,
                 order_items: cartItemsPayload,
                 carrier: "Leopard Courier / TCS",
-                tracking_number: `TRK-${Math.floor(10000000 + Math.random() * 90000000)}`,
+                tracking_number: trackingNum,
                 estimated_delivery: new Date(Date.now() + 3 * 86400000).toISOString(),
                 shipping_address: {
-                    first_name: form.firstName,
-                    last_name: form.lastName,
-                    phone: form.phone,
-                    line1: form.address + (form.apartment ? `, ${form.apartment}` : ""),
-                    city: form.city,
-                    postal_code: form.postalCode,
+                    first_name: cleanFirstName,
+                    last_name: cleanLastName,
+                    phone: cleanPhone,
+                    line1: cleanAddress + (cleanApartment ? `, ${cleanApartment}` : ""),
+                    city: cleanCity,
+                    postal_code: cleanPostalCode,
                     country: form.country,
                     items: cartItemsPayload,
                 },
@@ -453,7 +468,7 @@ export default function CheckoutPage() {
             try {
                 const existingLocal = JSON.parse(localStorage.getItem("bk_local_orders") || "[]");
                 const filtered = existingLocal.filter((o: any) => o.order_number !== orderNum);
-                localStorage.setItem("bk_local_orders", JSON.stringify([savedOrderObj, ...filtered]));
+                localStorage.setItem("bk_local_orders", JSON.stringify([savedOrderObj, ...filtered].slice(0, 20)));
             } catch (e) {
                 console.warn("LocalStorage save notice:", e);
             }
@@ -465,29 +480,6 @@ export default function CheckoutPage() {
             } catch (e) {}
 
             window.dispatchEvent(new CustomEvent("bk_order_event", { detail: { action: "placed", order: savedOrderObj } }));
-
-            for (const item of items) {
-                try {
-                    if (item.variant_id) {
-                        const { data: v } = await supabase
-                            .from("product_variants")
-                            .select("stock_quantity")
-                            .eq("id", item.variant_id)
-                            .maybeSingle();
-
-                        if (v && (v as any).stock_quantity !== undefined) {
-                            const currentStock = Number((v as any).stock_quantity) || 0;
-                            const newStock = Math.max(0, currentStock - item.quantity);
-                            await supabase
-                                .from("product_variants")
-                                .update({ stock_quantity: newStock } as never)
-                                .eq("id", item.variant_id);
-                        }
-                    }
-                } catch (e) {
-                    console.warn("Stock decrement notice:", e);
-                }
-            }
 
             trackMetaPurchase({
                 orderNumber: orderNum,
@@ -509,6 +501,7 @@ export default function CheckoutPage() {
                 variant: "destructive",
             });
         } finally {
+            submittingRef.current = false;
             setSubmitting(false);
         }
     };

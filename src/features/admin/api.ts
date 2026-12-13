@@ -643,28 +643,35 @@ export interface FlashSaleConfig {
 export function useFlashSaleSetting() {
     return useQuery<FlashSaleConfig>({
         queryKey: ["flash-sale-config"],
+        staleTime: 5 * 60 * 1000,
         queryFn: async () => {
-            // Try fetching from store_sales table first
-            const { data: sales } = await (supabase.from("store_sales" as never) as any)
-                .select("*")
-                .order("created_at", { ascending: false })
-                .limit(1);
+            try {
+                // Try fetching from store_sales table first
+                const { data: sales } = await (supabase.from("store_sales" as never) as any)
+                    .select("*")
+                    .order("created_at", { ascending: false })
+                    .limit(1);
 
-            if (sales && sales.length > 0) {
-                const s = sales[0];
-                return {
-                    is_active: s.is_active ?? true,
-                    sale_title: s.sale_title || "MEGA FLASH SALE",
-                    discount_percentage: Number(s.discount_percentage) || 40,
-                    badge_text: s.badge_text || "Upto 40% OFF",
-                    ends_at: s.ends_at || new Date(Date.now() + 3 * 86400000).toISOString(),
-                };
+                if (sales && sales.length > 0) {
+                    const s = sales[0];
+                    return {
+                        is_active: s.is_active ?? true,
+                        sale_title: s.sale_title || "MEGA FLASH SALE",
+                        discount_percentage: Number(s.discount_percentage) || 40,
+                        badge_text: s.badge_text || "Upto 40% OFF",
+                        ends_at: s.ends_at || "2027-01-10T23:59:59+05:00",
+                    };
+                }
+            } catch {
+                // Fall back silently under network pressure
             }
 
             // Fallback to localStorage / default
-            const local = localStorage.getItem("bk_flash_sale_config");
-            if (local) {
-                try { return JSON.parse(local); } catch (e) { /* ignore */ }
+            try {
+                const local = localStorage.getItem("bk_flash_sale_config");
+                if (local) return JSON.parse(local);
+            } catch {
+                // ignore
             }
 
             return {

@@ -16,5 +16,26 @@ export default defineConfig({
     build: {
         outDir: "dist",
         sourcemap: false,
+        chunkSizeWarningLimit: 700,
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    "react-vendor": ["react", "react-dom", "react-router-dom"],
+                    "query-state": ["@tanstack/react-query", "zustand"],
+                    "motion-vendor": ["framer-motion"],
+                    "supabase-vendor": ["@supabase/supabase-js"],
+                    "ui-vendor": [
+                        "@radix-ui/react-accordion",
+                        "@radix-ui/react-dialog",
+                        "@radix-ui/react-dropdown-menu",
+                        "@radix-ui/react-label",
+                        "@radix-ui/react-select",
+                        "@radix-ui/react-tabs",
+                        "@radix-ui/react-toast",
+                        "lucide-react",
+                    ],
+                },
+            },
+        },
     },
 });

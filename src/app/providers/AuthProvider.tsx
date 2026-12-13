@@ -27,25 +27,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     const loadProfile = async (userId: string) => {
-        const { data } = await supabase.from("profiles").select("*").eq("id", userId).single();
-        setProfile(data as Profile | null);
-        // Check admin status via the is_admin() RPC.
-        const { data: adminFlag } = await supabase.rpc("is_admin");
-        setIsAdmin(Boolean(adminFlag));
+        try {
+            const [profRes, adminRes] = await Promise.all([
+                supabase.from("profiles").select("*").eq("id", userId).single(),
+                supabase.rpc("is_admin"),
+            ]);
+            setProfile((profRes.data as Profile | null) ?? null);
+            setIsAdmin(Boolean(adminRes.data));
+        } catch {
+            setProfile(null);
+            setIsAdmin(false);
+        }
     };
 
     useEffect(() => {
         let mounted = true;
 
-        supabase.auth.getSession().then(({ data }) => {
-            if (!mounted) return;
-            setSession(data.session);
-            if (data.session?.user) {
-                loadProfile(data.session.user.id).finally(() => mounted && setLoading(false));
-            } else {
-                setLoading(false);
-            }
-        });
+        supabase.auth
+            .getSession()
+            .then(({ data }) => {
+                if (!mounted) return;
+                setSession(data.session);
+                if (data.session?.user) {
+                    loadProfile(data.session.user.id).finally(() => mounted && setLoading(false));
+                } else {
+                    setLoading(false);
+                }
+            })
+            .catch(() => {
+                if (mounted) setLoading(false);
+            });
 
         const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
             setSession(newSession);
