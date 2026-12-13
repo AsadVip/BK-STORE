@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { SearchX } from "lucide-react";
 import { useProducts } from "@/features/catalog/api";
@@ -7,6 +7,7 @@ import { ProductGridSkeleton } from "@/components/product/product-card-skeleton"
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/lib/seo";
+import { trackMetaSearch } from "@/lib/meta-pixel";
 
 export default function SearchPage() {
     const [params] = useSearchParams();
@@ -19,8 +20,15 @@ export default function SearchPage() {
         canonicalPath: q ? `/search?q=${encodeURIComponent(q)}` : "/search",
     });
 
+    const lastSearchedRef = useRef<string>("");
+
     useEffect(() => {
         setPage(1);
+        const trimmed = q.trim();
+        if (trimmed && lastSearchedRef.current !== trimmed) {
+            lastSearchedRef.current = trimmed;
+            trackMetaSearch(trimmed);
+        }
     }, [q]);
 
     const { data, isLoading } = useProducts({ search: q, page, pageSize: 12 });

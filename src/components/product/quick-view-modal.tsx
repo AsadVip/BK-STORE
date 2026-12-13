@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, Minus, ShoppingBag, Check } from "lucide-react";
@@ -8,6 +8,7 @@ import { useProductVariantsById, useProductDetailsById } from "@/features/catalo
 import { useFlashSaleSetting } from "@/features/admin/api";
 import { computeSalePrice, formatCurrency } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
+import { trackMetaViewContent, trackMetaAddToCart } from "@/lib/meta-pixel";
 
 export function QuickViewModal() {
     const { product, isOpen, closeQuickView } = useQuickView();
@@ -18,9 +19,31 @@ export function QuickViewModal() {
 
     const [quantity, setQuantity] = useState(1);
     const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
+    const trackedOpenProductIdRef = useRef<string | null>(null);
 
     const { data: dbVariants = [] } = useProductVariantsById(product?.id);
     const { data: productDetails } = useProductDetailsById(product?.id);
+
+    useEffect(() => {
+        if (isOpen && product?.id) {
+            if (trackedOpenProductIdRef.current !== product.id) {
+                trackedOpenProductIdRef.current = product.id;
+                const { salePrice: initialPrice } = computeSalePrice(
+                    product.base_price,
+                    product.compare_at_price,
+                    flashSale,
+                );
+                trackMetaViewContent({
+                    id: product.id,
+                    name: product.name,
+                    price: initialPrice,
+                    category: product.brand_name || null,
+                });
+            }
+        } else if (!isOpen) {
+            trackedOpenProductIdRef.current = null;
+        }
+    }, [isOpen, product?.id]);
 
     useEffect(() => {
         if (dbVariants && dbVariants.length > 0) {
@@ -65,6 +88,12 @@ export function QuickViewModal() {
             image_url: activeImage,
             quantity: quantity,
         });
+        trackMetaAddToCart({
+            id: product.id,
+            name: product.name,
+            unitPrice: salePrice,
+            quantity,
+        });
         toast({
             title: "Added to Cart",
             description: `${product.name} ${variantName ? `(${variantName})` : ""}`,
@@ -87,6 +116,12 @@ export function QuickViewModal() {
             unit_price: salePrice,
             image_url: activeImage,
             quantity: quantity,
+        });
+        trackMetaAddToCart({
+            id: product.id,
+            name: product.name,
+            unitPrice: salePrice,
+            quantity,
         });
         closeQuickView();
         navigate("/checkout");

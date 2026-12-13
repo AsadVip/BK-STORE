@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useSEO } from "@/lib/seo";
 import {
@@ -36,6 +36,7 @@ import { WhyChooseUsComparison } from "@/components/storefront/why-choose-us";
 import { HearFromCustomers } from "@/components/storefront/hear-from-customers";
 import { YouMayAlsoLike, recordProductView } from "@/components/product/you-may-also-like";
 import { SimpleLoader } from "@/components/ui/simple-loader";
+import { trackMetaViewContent, trackMetaAddToCart, trackMetaContact } from "@/lib/meta-pixel";
 
 function WhatsAppIcon({ className = "w-5 h-5" }: { className?: string }) {
     return (
@@ -174,6 +175,7 @@ export default function ProductPage() {
 
     const [isZoomed, setIsZoomed] = useState(false);
     const [viewerCount] = useState(() => Math.floor(Math.random() * 15) + 20);
+    const lastViewedProductIdRef = useRef<string | null>(null);
 
     useEffect(() => {
         if (product?.id) {
@@ -182,6 +184,19 @@ export default function ProductPage() {
                 product.slug,
                 (product.categories ?? []).map((c: any) => c.id),
             );
+            if (lastViewedProductIdRef.current !== product.id) {
+                lastViewedProductIdRef.current = product.id;
+                const defaultVariant = product.variants?.[0];
+                const initialBase = defaultVariant?.price ?? product.base_price;
+                const initialCompare = defaultVariant?.compare_at_price ?? product.compare_at_price;
+                const { salePrice: initialPrice } = computeSalePrice(initialBase, initialCompare, flashSale);
+                trackMetaViewContent({
+                    id: product.id,
+                    name: product.name,
+                    price: initialPrice,
+                    category: product.categories?.[0]?.name || product.brand?.name || null,
+                });
+            }
         }
         setSelectedImage(0);
         setSelectedVariantId(null);
@@ -253,6 +268,13 @@ export default function ProductPage() {
             quantity,
         });
 
+        trackMetaAddToCart({
+            id: product.id,
+            name: product.name,
+            unitPrice: salePrice,
+            quantity,
+        });
+
         toast({
             title: "Added to Cart",
             description: `${quantity} × ${product.name}`,
@@ -265,6 +287,13 @@ export default function ProductPage() {
     };
 
     const handleWhatsAppOrder = () => {
+        trackMetaAddToCart({
+            id: product.id,
+            name: product.name,
+            unitPrice: salePrice,
+            quantity,
+        });
+        trackMetaContact();
         const phoneNumber = "923286870670";
         const variantStr = selectedVariant?.name ? ` (${selectedVariant.name})` : "";
         const msg = `Hi BK Store! I want to order:\n*Product:* ${product.name}${variantStr}\n*Price:* ${formatCurrency(salePrice)}\n*Quantity:* ${quantity}`;

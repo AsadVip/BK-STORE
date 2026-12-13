@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, Truck, Banknote, ShieldCheck, ArrowRight, CheckCircle2, Lock, Info, Gift, X } from "lucide-react";
 import { useGuestCart } from "@/lib/cart/guest-cart";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/use-toast";
 import { useSEO } from "@/lib/seo";
+import { trackMetaInitiateCheckout, trackMetaPurchase } from "@/lib/meta-pixel";
 
 import { sendAdminOrderPushNotification } from "@/lib/fcm-sender";
 
@@ -43,6 +44,14 @@ export default function CheckoutPage() {
     const [orderPlaced, setOrderPlaced] = useState<{ id: string; orderNumber: string } | null>(null);
     const [checkoutCoupon, setCheckoutCoupon] = useState("");
     const [checkingCoupon, setCheckingCoupon] = useState(false);
+    const initiatedCheckoutRef = useRef(false);
+
+    useEffect(() => {
+        if (!initiatedCheckoutRef.current && items.length > 0 && !orderPlaced) {
+            initiatedCheckoutRef.current = true;
+            trackMetaInitiateCheckout({ items, total });
+        }
+    }, [items.length, orderPlaced]);
 
     const [form, setForm] = useState({
         email: profile?.email ?? "",
@@ -479,6 +488,12 @@ export default function CheckoutPage() {
                     console.warn("Stock decrement notice:", e);
                 }
             }
+
+            trackMetaPurchase({
+                orderNumber: orderNum,
+                items,
+                total,
+            });
 
             clearCart();
             setOrderPlaced({ id: savedOrderObj.id, orderNumber: orderNum });
