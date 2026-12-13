@@ -7,8 +7,10 @@ import { PromoBanner } from "@/components/storefront/promo-banner";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
 import { QuickViewModal } from "@/components/product/quick-view-modal";
 import { useBanners } from "@/features/catalog/api";
+import { useMetaPixelPageView } from "@/lib/meta-pixel";
 
 export function StorefrontLayout() {
+    useMetaPixelPageView();
     const { data: siteWideBanners } = useBanners("site_wide");
 
     return (

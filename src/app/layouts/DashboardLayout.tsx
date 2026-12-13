@@ -6,6 +6,7 @@ import { Footer } from "@/components/storefront/footer";
 import { MobileBottomNav } from "@/components/storefront/mobile-bottom-nav";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
 import { useAuth } from "@/app/providers/AuthProvider";
+import { useMetaPixelPageView } from "@/lib/meta-pixel";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -21,6 +22,7 @@ const NAV = [
 ];
 
 export function DashboardLayout() {
+    useMetaPixelPageView();
     const { profile, signOut } = useAuth();
     const navigate = useNavigate();
 
