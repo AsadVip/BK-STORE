@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
+import { resolveEffectiveVariantPricing } from "@/lib/utils";
 import type { Database } from "@/types/database";
 
 type Product = Database["public"]["Tables"]["products"]["Row"];
@@ -287,11 +288,12 @@ export function useProducts(filters: ShopFilters = {}) {
                         .order("sort_order"),
                     supabase
                         .from("product_variants")
-                        .select("product_id, stock_quantity")
-                        .in("product_id", productIds),
+                        .select("product_id, name, price, compare_at_price, stock_quantity, is_active, deleted_at")
+                        .in("product_id", productIds)
+                        .is("deleted_at", null),
                 ]);
                 imageRows = (imagesRes.data ?? []) as unknown as { product_id: string; url: string; is_primary: boolean }[];
-                variantRows = (variantsRes.data ?? []) as unknown as { product_id: string; stock_quantity: number }[];
+                variantRows = (variantsRes.data ?? []) as unknown as any[];
             }
 
             const imageMap = new Map<string, string>();
@@ -302,20 +304,30 @@ export function useProducts(filters: ShopFilters = {}) {
             });
             const stockMap = new Map<string, boolean>();
             const variantProductIds = new Set<string>();
-            variantRows.forEach((v) => {
+            const variantsByProduct = new Map<string, any[]>();
+            (variantRows as any[]).forEach((v) => {
                 variantProductIds.add(v.product_id);
-                if (v.stock_quantity > 0) stockMap.set(v.product_id, true);
+                if (v.is_active !== false && v.stock_quantity > 0) stockMap.set(v.product_id, true);
+                const list = variantsByProduct.get(v.product_id) ?? [];
+                list.push(v);
+                variantsByProduct.set(v.product_id, list);
             });
 
             const items: ProductListItem[] = products.map((p) => {
                 const directPrimary = (p as any).primary_image_url;
                 const tablePrimary = imageMap.get(p.id);
+                const pVariants = variantsByProduct.get(p.id) ?? [];
+                const { basePrice, compareAtPrice } = resolveEffectiveVariantPricing(
+                    p.base_price,
+                    p.compare_at_price,
+                    pVariants,
+                );
                 return {
                     id: p.id,
                     name: p.name,
                     slug: p.slug,
-                    base_price: p.base_price,
-                    compare_at_price: p.compare_at_price,
+                    base_price: basePrice,
+                    compare_at_price: compareAtPrice,
                     rating_average: p.rating_average,
                     rating_count: p.rating_count,
                     primary_image_url: directPrimary || tablePrimary || null,

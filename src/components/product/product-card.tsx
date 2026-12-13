@@ -4,6 +4,7 @@ import { Heart, Star, ShoppingBag } from "lucide-react";
 import { motion } from "framer-motion";
 import { useFlashSaleSetting } from "@/features/admin/api";
 import { useQuickView } from "@/lib/cart/use-quick-view-store";
+import { useGuestWishlist } from "@/lib/cart/guest-wishlist";
 import { cn, computeSalePrice, formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
@@ -30,6 +31,11 @@ interface ProductCardProps {
 function ProductCardComponent({ product, isWishlisted, onToggleWishlist, className }: ProductCardProps) {
     const { data: flashSale } = useFlashSaleSetting();
     const openQuickView = useQuickView((s) => s.openQuickView);
+    const storeIsWishlisted = useGuestWishlist((s) => s.has(product.id));
+    const storeToggleWishlist = useGuestWishlist((s) => s.toggle);
+
+    const effectiveWishlisted = isWishlisted !== undefined ? isWishlisted : storeIsWishlisted;
+    const handleToggleWishlist = onToggleWishlist ?? storeToggleWishlist;
 
     const { isOnSale, salePrice, compareAt, discountPercent } = computeSalePrice(
         product.base_price,
@@ -86,20 +92,18 @@ function ProductCardComponent({ product, isWishlisted, onToggleWishlist, classNa
                     </div>
 
                     {/* Top Right Wishlist Icon */}
-                    {onToggleWishlist && (
-                        <button
-                            type="button"
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                onToggleWishlist(product.id);
-                            }}
-                            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-                            className="absolute right-2 sm:right-3 top-2 sm:top-3 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#040B1E]/85 backdrop-blur-md text-white transition-all hover:bg-neon-cyan hover:text-slate-950 hover:scale-110 active:scale-90 shadow-md border border-neon-sky/35"
-                        >
-                            <Heart className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4", isWishlisted && "fill-rose-500 text-rose-500")} />
-                        </button>
-                    )}
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleToggleWishlist(product.id);
+                        }}
+                        aria-label={effectiveWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+                        className="absolute right-2 sm:right-3 top-2 sm:top-3 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#040B1E]/85 backdrop-blur-md text-white transition-all hover:bg-neon-cyan hover:text-slate-950 hover:scale-110 active:scale-90 shadow-md border border-neon-sky/35"
+                    >
+                        <Heart className={cn("h-3.5 w-3.5 sm:h-4 sm:w-4", effectiveWishlisted && "fill-rose-500 text-rose-500")} />
+                    </button>
 
                     {/* Desktop Hover Full-Width Slide Button Bar */}
                     <div className="hidden sm:flex absolute inset-x-2 bottom-2 opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 ease-out z-20">

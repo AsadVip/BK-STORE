@@ -199,9 +199,9 @@ export default function OrderDetailPage() {
 
             {/* 4-Hour Cancellation Reminder Banner */}
             {canCancel && (
-                <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex items-center justify-between gap-4 text-xs text-amber-900 dark:text-amber-200">
+                <div className="mb-6 rounded-xl border border-amber-400/35 bg-amber-500/10 p-4 flex items-center justify-between gap-4 text-xs text-amber-200">
                     <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 shrink-0 text-amber-600" />
+                        <Clock className="h-4 w-4 shrink-0 text-amber-400" />
                         <span>
                             You can cancel this order within the 4-hour grace window. <strong>{remainingMinutes} minutes remaining</strong>.
                         </span>

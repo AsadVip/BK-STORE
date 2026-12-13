@@ -6,7 +6,7 @@ import { useQuickView } from "@/lib/cart/use-quick-view-store";
 import { useGuestCart } from "@/lib/cart/guest-cart";
 import { useProductVariantsById, useProductDetailsById } from "@/features/catalog/api";
 import { useFlashSaleSetting } from "@/features/admin/api";
-import { computeSalePrice, formatCurrency } from "@/lib/utils";
+import { computeSalePrice, formatCurrency, resolveEffectiveVariantPricing } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
 import { trackMetaViewContent, trackMetaAddToCart } from "@/lib/meta-pixel";
 
@@ -28,9 +28,14 @@ export function QuickViewModal() {
         if (isOpen && product?.id) {
             if (trackedOpenProductIdRef.current !== product.id) {
                 trackedOpenProductIdRef.current = product.id;
-                const { salePrice: initialPrice } = computeSalePrice(
+                const { basePrice: initialBase, compareAtPrice: initialCompare } = resolveEffectiveVariantPricing(
                     product.base_price,
                     product.compare_at_price,
+                    dbVariants,
+                );
+                const { salePrice: initialPrice } = computeSalePrice(
+                    initialBase,
+                    initialCompare,
                     flashSale,
                 );
                 trackMetaViewContent({
@@ -57,8 +62,12 @@ export function QuickViewModal() {
     if (!product) return null;
 
     const activeVariant = dbVariants.find((v: any) => v.id === selectedVariantId) || dbVariants[0] || null;
-    const basePrice = activeVariant?.price ?? product.base_price;
-    const rawCompareAt = activeVariant?.compare_at_price ?? product.compare_at_price;
+    const { basePrice, compareAtPrice: rawCompareAt } = resolveEffectiveVariantPricing(
+        product.base_price,
+        product.compare_at_price,
+        dbVariants,
+        activeVariant,
+    );
     const activeImage = activeVariant?.image_url || product.primary_image_url;
     const activeSku = activeVariant?.sku || `${product.slug}-default`;
 

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
+import { resolveEffectiveVariantPricing } from "@/lib/utils";
 import { ProductCard, type ProductCardData } from "@/components/product/product-card";
 import { ProductCardSkeleton } from "@/components/product/product-card-skeleton";
 
@@ -92,34 +93,58 @@ export function YouMayAlsoLike({ currentProductId, currentCategoryIds = [], bran
             const products = (data ?? []) as unknown as (ProductCardData & { brand: { name: string } | null; brand_id: string })[];
             const productIds = products.map((p) => p.id);
             const imageMap = new Map<string, string>();
+            const stockMap = new Map<string, boolean>();
+            const variantProductIds = new Set<string>();
+            const variantsByProduct = new Map<string, any[]>();
 
             if (productIds.length > 0) {
-                const { data: imagesRes } = await supabase
-                    .from("product_images")
-                    .select("product_id, url, is_primary")
-                    .in("product_id", productIds)
-                    .order("sort_order");
+                const [imagesRes, variantsRes] = await Promise.all([
+                    supabase
+                        .from("product_images")
+                        .select("product_id, url, is_primary")
+                        .in("product_id", productIds)
+                        .order("sort_order"),
+                    supabase
+                        .from("product_variants")
+                        .select("product_id, name, price, compare_at_price, stock_quantity, is_active, deleted_at")
+                        .in("product_id", productIds)
+                        .is("deleted_at", null),
+                ]);
 
-                (imagesRes ?? []).forEach((img: any) => {
+                (imagesRes.data ?? []).forEach((img: any) => {
                     if (img.url && (img.is_primary || !imageMap.has(img.product_id))) {
                         imageMap.set(img.product_id, img.url);
                     }
+                });
+
+                (variantsRes.data ?? []).forEach((v: any) => {
+                    variantProductIds.add(v.product_id);
+                    if (v.is_active !== false && v.stock_quantity > 0) stockMap.set(v.product_id, true);
+                    const list = variantsByProduct.get(v.product_id) ?? [];
+                    list.push(v);
+                    variantsByProduct.set(v.product_id, list);
                 });
             }
 
             const mapped: ProductCardData[] = products.map((p) => {
                 const directImage = (p as any).primary_image_url;
                 const tableImage = imageMap.get(p.id);
+                const pVariants = variantsByProduct.get(p.id) ?? [];
+                const { basePrice, compareAtPrice } = resolveEffectiveVariantPricing(
+                    p.base_price,
+                    p.compare_at_price,
+                    pVariants,
+                );
                 return {
                     id: p.id,
                     name: p.name,
                     slug: p.slug,
-                    base_price: p.base_price,
-                    compare_at_price: p.compare_at_price,
+                    base_price: basePrice,
+                    compare_at_price: compareAtPrice,
                     rating_average: p.rating_average ?? 5,
                     rating_count: p.rating_count ?? 1,
                     primary_image_url: directImage || tableImage || null,
-                    in_stock: true,
+                    in_stock: variantProductIds.has(p.id) ? (stockMap.get(p.id) ?? false) : true,
                     brand_name: p.brand?.name ?? null,
                 };
             });

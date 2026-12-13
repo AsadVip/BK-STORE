@@ -16,13 +16,16 @@ export default function ResetPasswordPage() {
 
     useEffect(() => {
         // Supabase redirects here with a recovery session in the URL hash.
-        supabase.auth.onAuthStateChange((event) => {
+        const { data: sub } = supabase.auth.onAuthStateChange((event) => {
             if (event === "PASSWORD_RECOVERY") setReady(true);
         });
         // Also check current session.
         supabase.auth.getSession().then(({ data }) => {
             if (data.session) setReady(true);
         });
+        return () => {
+            sub.subscription.unsubscribe();
+        };
     }, []);
 
     const {

@@ -26,7 +26,7 @@ import { useGuestCart } from "@/lib/cart/guest-cart";
 import { useGuestWishlist } from "@/lib/cart/guest-wishlist";
 import { useAuth } from "@/app/providers/AuthProvider";
 import { supabase } from "@/lib/supabase/client";
-import { cn, computeSalePrice, formatCurrency, formatDate } from "@/lib/utils";
+import { cn, computeSalePrice, formatCurrency, formatDate, resolveEffectiveVariantPricing } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -186,9 +186,11 @@ export default function ProductPage() {
             );
             if (lastViewedProductIdRef.current !== product.id) {
                 lastViewedProductIdRef.current = product.id;
-                const defaultVariant = product.variants?.[0];
-                const initialBase = defaultVariant?.price ?? product.base_price;
-                const initialCompare = defaultVariant?.compare_at_price ?? product.compare_at_price;
+                const { basePrice: initialBase, compareAtPrice: initialCompare } = resolveEffectiveVariantPricing(
+                    product.base_price,
+                    product.compare_at_price,
+                    product.variants,
+                );
                 const { salePrice: initialPrice } = computeSalePrice(initialBase, initialCompare, flashSale);
                 trackMetaViewContent({
                     id: product.id,
@@ -245,12 +247,16 @@ export default function ProductPage() {
     }
 
     const selectedVariant = product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0] ?? null;
-    const basePrice = selectedVariant?.price ?? product.base_price;
-    const rawCompareAt = selectedVariant?.compare_at_price ?? product.compare_at_price;
+    const { basePrice, compareAtPrice: rawCompareAt } = resolveEffectiveVariantPricing(
+        product.base_price,
+        product.compare_at_price,
+        product.variants,
+        selectedVariant,
+    );
 
     const { salePrice, compareAt } = computeSalePrice(basePrice, rawCompareAt, flashSale);
     const stockCount = selectedVariant && selectedVariant.stock_quantity > 0 ? selectedVariant.stock_quantity : 500;
-    const inStock = true;
+    const inStock = selectedVariant ? selectedVariant.stock_quantity > 0 : product.in_stock;
 
     const handleAddToCart = (redirect = false) => {
         const variantId = selectedVariant?.id ?? product.id;

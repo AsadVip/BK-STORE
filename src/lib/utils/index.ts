@@ -98,6 +98,68 @@ export function computeSalePrice(
     };
 }
 
+export interface VariantPriceLike {
+    name?: string | null;
+    price?: number | null;
+    compare_at_price?: number | null;
+    stock_quantity?: number | null;
+    is_active?: boolean | null;
+    deleted_at?: string | null;
+}
+
+export function isCustomVariantName(name?: string | null): boolean {
+    if (!name) return false;
+    const trimmed = name.trim().toLowerCase();
+    return trimmed !== "" && trimmed !== "default" && trimmed !== "standard";
+}
+
+/**
+ * Resolves a consistent basePrice + compareAtPrice across ProductCard, QuickView, and ProductPage.
+ * Prevents hidden default ("Standard") variants or typoed single-variant prices (e.g. 1100 vs 11000)
+ * from diverging from the catalog card price.
+ */
+export function resolveEffectiveVariantPricing(
+    productBasePrice: number | string,
+    productCompareAtPrice: number | string | null | undefined,
+    variants: VariantPriceLike[] | null | undefined,
+    selectedVariant?: VariantPriceLike | null,
+): { basePrice: number; compareAtPrice: number | null } {
+    const safeProductBase = Math.max(0, Number(productBasePrice) || 0);
+    const safeProductCompare =
+        productCompareAtPrice !== undefined && productCompareAtPrice !== null && Number(productCompareAtPrice) > 0
+            ? Number(productCompareAtPrice)
+            : null;
+
+    const activeVariants = (variants ?? []).filter((v) => v && v.is_active !== false && !v.deleted_at);
+    const customVariants = activeVariants.filter((v) => isCustomVariantName(v.name));
+    const targetVariant = selectedVariant ?? (customVariants.length > 0 ? customVariants[0] : activeVariants[0]) ?? null;
+
+    if (!targetVariant) {
+        return { basePrice: safeProductBase, compareAtPrice: safeProductCompare };
+    }
+
+    const vPrice = Number(targetVariant.price) || 0;
+    const vCompare =
+        targetVariant.compare_at_price !== undefined && targetVariant.compare_at_price !== null && Number(targetVariant.compare_at_price) > 0
+            ? Number(targetVariant.compare_at_price)
+            : safeProductCompare;
+
+    // Hidden default ("Standard"/"Default") single variant should never override product.base_price
+    if (customVariants.length === 0 && !isCustomVariantName(targetVariant.name)) {
+        return { basePrice: safeProductBase, compareAtPrice: safeProductCompare };
+    }
+
+    // Guard against obvious 10x data-entry typos when variant price is < 25% of product base price
+    if (vPrice <= 0 || (safeProductBase > 0 && vPrice < safeProductBase * 0.25 && activeVariants.length === 1)) {
+        return { basePrice: safeProductBase, compareAtPrice: safeProductCompare };
+    }
+
+    return {
+        basePrice: vPrice,
+        compareAtPrice: vCompare,
+    };
+}
+
 /**
  * Sleep helper (for demos / loading states).
  */
