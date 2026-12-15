@@ -24,6 +24,15 @@ type SeoMetadata = Database["public"]["Tables"]["seo_metadata"]["Row"];
 type OrderItem = Database["public"]["Tables"]["order_items"]["Row"];
 
 /**
+ * Order statuses that represent realized sales & profit (approved/confirmed or delivered).
+ */
+export const REALIZED_ORDER_STATUSES = new Set(["confirmed", "approved", "delivered"]);
+
+export function isRealizedOrderStatus(status?: string | null): boolean {
+    return typeof status === "string" && REALIZED_ORDER_STATUSES.has(status.trim().toLowerCase());
+}
+
+/**
  * Admin dashboard KPIs.
  */
 export function useAdminKpis() {
@@ -35,22 +44,30 @@ export function useAdminKpis() {
 
             const [ordersToday, allOrders, customers, lowStock] = await Promise.all([
                 supabase.from("orders").select("*", { count: "exact" }).gte("placed_at", todayStart),
-                supabase.from("orders").select("grand_total, status, placed_at"),
+                supabase.from("orders").select("grand_total, status, placed_at, created_at"),
                 supabase.from("profiles").select("*", { count: "exact" }),
                 supabase.from("product_variants").select("*").lt("stock_quantity", 5).eq("is_active", true),
             ]);
 
-            const orderRows = (allOrders.data ?? []) as unknown as { grand_total: number; status: string; placed_at: string }[];
-            const totalRevenue = orderRows.reduce((sum, o) => sum + Number(o.grand_total), 0);
-            const todayRevenue = orderRows
-                .filter((o) => new Date(o.placed_at) >= new Date(todayStart))
-                .reduce((sum, o) => sum + Number(o.grand_total), 0);
+            const orderRows = (allOrders.data ?? []) as unknown as {
+                grand_total: number;
+                status: string;
+                placed_at: string;
+                created_at?: string;
+            }[];
+            const realizedOrders = orderRows.filter((o) => isRealizedOrderStatus(o.status));
+            const totalRevenue = realizedOrders.reduce((sum, o) => sum + Number(o.grand_total || 0), 0);
+            const todayRevenue = realizedOrders
+                .filter((o) => new Date(o.placed_at || o.created_at || 0) >= new Date(todayStart))
+                .reduce((sum, o) => sum + Number(o.grand_total || 0), 0);
 
             return {
                 totalRevenue,
                 todayRevenue,
                 ordersToday: ordersToday.count ?? 0,
                 totalOrders: orderRows.length,
+                realizedOrdersCount: realizedOrders.length,
+                pendingOrdersCount: orderRows.filter((o) => (o.status || "").trim().toLowerCase() === "pending").length,
                 newCustomers: customers.count ?? 0,
                 lowStockCount: (lowStock.data ?? []).length,
                 recentOrders: orderRows.slice(0, 10),
@@ -374,7 +391,13 @@ export function useUpdateOrderStatus() {
 
             window.dispatchEvent(new CustomEvent("bk_order_event", { detail: { action: "updated", order: updatedOrder } }));
         },
-        onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-orders"] }),
+        onSuccess: () => {
+            qc.invalidateQueries({ queryKey: ["admin-orders"] });
+            qc.invalidateQueries({ queryKey: ["admin-kpis"] });
+            qc.invalidateQueries({ queryKey: ["admin-all-order-items"] });
+            qc.invalidateQueries({ queryKey: ["admin-reports"] });
+            qc.invalidateQueries({ queryKey: ["admin-analytics"] });
+        },
     });
 }
 

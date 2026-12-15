@@ -1,5 +1,5 @@
 import { DollarSign, ShoppingCart, Users, Package, Ticket, AlertTriangle, TrendingUp, TrendingDown } from "lucide-react";
-import { useAdminKpis, useAdminOrders, useAdminAllOrderItems, useAdminCustomers, useAdminCoupons, useAdminInventory } from "@/features/admin/api";
+import { isRealizedOrderStatus, useAdminKpis, useAdminOrders, useAdminAllOrderItems, useAdminCustomers, useAdminCoupons, useAdminInventory } from "@/features/admin/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,10 +17,14 @@ export default function AdminReportsPage() {
 
     const isLoading = kpisLoading || ordersLoading || itemsLoading || customersLoading || couponsLoading || inventoryLoading;
 
-    // Top products by revenue from order items.
+    // Top products by revenue from approved/confirmed & delivered order items only.
     const topProducts = (() => {
+        const realizedOrderIds = new Set(
+            (orders ?? []).filter((o) => isRealizedOrderStatus(o.status)).map((o) => o.id),
+        );
         const map = new Map<string, { name: string; revenue: number; qty: number }>();
         (orderItems ?? []).forEach((item) => {
+            if (!realizedOrderIds.has(item.order_id)) return;
             const key = item.product_id ?? item.id;
             const existing = map.get(key) ?? { name: item.product_name ?? item.variant_name ?? "Unknown", revenue: 0, qty: 0 };
             existing.revenue += Number(item.line_total ?? 0);
@@ -54,8 +58,8 @@ export default function AdminReportsPage() {
     }
 
     const reportCards = [
-        { label: "Total Revenue", value: formatCurrency(kpis.totalRevenue), icon: DollarSign, trend: 12.5, up: true },
-        { label: "Total Orders", value: String(kpis.totalOrders), icon: ShoppingCart, trend: 8.2, up: true },
+        { label: "Total Sales (Approved & Delivered)", value: formatCurrency(kpis.totalRevenue), icon: DollarSign, trend: 12.5, up: true },
+        { label: "Approved & Delivered Orders", value: String(kpis.realizedOrdersCount), icon: ShoppingCart, trend: 8.2, up: true },
         { label: "Total Customers", value: String(kpis.newCustomers), icon: Users, trend: -3.1, up: false },
         { label: "Low Stock Items", value: String(lowStock.length), icon: AlertTriangle, trend: 0, up: false },
     ];

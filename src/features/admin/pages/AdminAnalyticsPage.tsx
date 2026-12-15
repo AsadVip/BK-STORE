@@ -1,5 +1,5 @@
 import { DollarSign, ShoppingCart, Users, Package, TrendingUp, TrendingDown, Activity, Target } from "lucide-react";
-import { useAdminKpis, useAdminOrders, useAdminAllOrderItems, useAdminCustomers } from "@/features/admin/api";
+import { isRealizedOrderStatus, useAdminKpis, useAdminOrders, useAdminAllOrderItems, useAdminCustomers } from "@/features/admin/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,24 +18,30 @@ export default function AdminAnalyticsPage() {
 
     const isLoading = kpisLoading || ordersLoading || itemsLoading || customersLoading;
 
-    // Revenue over last 7 days.
+    // Revenue over last 7 days (approved/confirmed & delivered only).
     const revenueData = (() => {
         const days: { date: string; revenue: number; orders: number }[] = [];
         for (let i = 6; i >= 0; i--) {
             const d = new Date();
             d.setDate(d.getDate() - i);
             const key = d.toISOString().slice(0, 10);
-            const dayOrders = (orders ?? []).filter((o) => o.placed_at.slice(0, 10) === key);
-            const rev = dayOrders.reduce((s, o) => s + Number(o.grand_total), 0);
+            const dayOrders = (orders ?? []).filter(
+                (o) => isRealizedOrderStatus(o.status) && (o.placed_at || "").slice(0, 10) === key,
+            );
+            const rev = dayOrders.reduce((s, o) => s + Number(o.grand_total || 0), 0);
             days.push({ date: d.toLocaleDateString("en-US", { weekday: "short" }), revenue: Math.round(rev), orders: dayOrders.length });
         }
         return days;
     })();
 
-    // Top products by units sold.
+    // Top products by units sold (from approved/confirmed & delivered orders only).
     const topProducts = (() => {
+        const realizedOrderIds = new Set(
+            (orders ?? []).filter((o) => isRealizedOrderStatus(o.status)).map((o) => o.id),
+        );
         const map = new Map<string, { name: string; qty: number; revenue: number }>();
         (orderItems ?? []).forEach((item) => {
+            if (!realizedOrderIds.has(item.order_id)) return;
             const key = item.product_id ?? item.id;
             const existing = map.get(key) ?? { name: item.product_name ?? item.variant_name ?? "Unknown", qty: 0, revenue: 0 };
             existing.qty += Number(item.quantity ?? 0);
@@ -64,11 +70,11 @@ export default function AdminAnalyticsPage() {
     }
 
     const totalCustomers = customers?.length ?? 0;
-    const conversionRate = totalCustomers > 0 ? ((kpis.totalOrders / totalCustomers) * 100).toFixed(1) : "0";
-    const avgOrderValue = kpis.totalOrders > 0 ? (kpis.totalRevenue / kpis.totalOrders) : 0;
+    const conversionRate = totalCustomers > 0 ? ((kpis.realizedOrdersCount / totalCustomers) * 100).toFixed(1) : "0";
+    const avgOrderValue = kpis.realizedOrdersCount > 0 ? (kpis.totalRevenue / kpis.realizedOrdersCount) : 0;
 
     const analyticsCards = [
-        { label: "Total Revenue", value: formatCurrency(kpis.totalRevenue), icon: DollarSign, trend: 12.5, up: true },
+        { label: "Total Sales (Approved & Delivered)", value: formatCurrency(kpis.totalRevenue), icon: DollarSign, trend: 12.5, up: true },
         { label: "Avg. Order Value", value: formatCurrency(avgOrderValue), icon: ShoppingCart, trend: 5.3, up: true },
         { label: "Conversion Rate", value: `${conversionRate}%`, icon: Target, trend: -2.1, up: false },
         { label: "Total Customers", value: String(totalCustomers), icon: Users, trend: 3.8, up: true },
