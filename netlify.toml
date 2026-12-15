@@ -100,6 +100,12 @@
   to = "/google08a651d6ae307e3c.html"
   status = 200
 
+[[redirects]]
+  from = "/api/meta-capi"
+  to = "/.netlify/functions/meta-capi"
+  status = 200
+  force = true
+
 # --- SPA Catch-all (ye LAST mein hona chahiye) ---
 [[redirects]]
   from = "/*"
