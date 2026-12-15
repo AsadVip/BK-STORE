@@ -82,7 +82,7 @@ const STORE_REVIEWS_MOCK = [
         author: "Ranareyan",
         date: "07/21/2026",
         rating: 5,
-        comment: "Excellent service! Delivered original item in perfect condition with fast shipping.",
+        comment: "Excellent service! Delivered well-packaged item in perfect condition with fast shipping.",
         productName: "Sabr Unique Watch",
     },
     {
@@ -90,8 +90,8 @@ const STORE_REVIEWS_MOCK = [
         author: "Hamza Malik",
         date: "07/15/2026",
         rating: 5,
-        comment: "100% authentic product. Highly recommended store for luxury items in Pakistan.",
-        productName: "Rolex Strap Automatic",
+        comment: "Top-notch build quality and finish. Highly recommended store for luxury accessories in Pakistan.",
+        productName: "Executive Strap Automatic",
     },
     {
         id: "sr-3",
@@ -121,7 +121,7 @@ export default function ProductPage() {
             "@type": "Product",
             name: product.name,
             image: imageUrls,
-            description: product.description || `Buy ${product.name} at BK Store (bktajir.com). Authentic with Cash on Delivery in Pakistan.`,
+            description: product.description || `Buy ${product.name} at BK Store (bktajir.com). Quality checked with Cash on Delivery in Pakistan.`,
             brand: {
                 "@type": "Brand",
                 name: product.brand?.name || "BK Store",
@@ -145,7 +145,7 @@ export default function ProductPage() {
     useSEO({
         title: product ? `${product.name} — Buy Online in Pakistan | BK Store — BK Tajir` : "Luxury Timepiece | BK Store — BK Tajir",
         description: product
-            ? `${product.description?.slice(0, 150) || `Buy ${product.name} online in Pakistan at BK Store (BK Tajir / bktajir.com)`}. 100% authentic with Cash on Delivery nationwide.`
+            ? `${product.description?.slice(0, 150) || `Buy ${product.name} online in Pakistan at BK Store (BK Tajir / bktajir.com)`}. Verified quality with Cash on Delivery nationwide.`
             : undefined,
         canonicalPath: `/product/${slug}`,
         image: product?.primary_image_url || product?.images?.[0]?.url || undefined,
@@ -193,7 +193,7 @@ export default function ProductPage() {
                 );
                 const { salePrice: initialPrice } = computeSalePrice(initialBase, initialCompare, flashSale);
                 trackMetaViewContent({
-                    id: product.id,
+                    id: product.slug || product.id,
                     name: product.name,
                     price: initialPrice,
                     category: product.categories?.[0]?.name || product.brand?.name || null,
@@ -266,6 +266,7 @@ export default function ProductPage() {
         addItem({
             variant_id: variantId,
             product_id: product.id,
+            product_slug: product.slug,
             product_name: product.name,
             variant_name: variantName,
             sku: sku,
@@ -275,7 +276,7 @@ export default function ProductPage() {
         });
 
         trackMetaAddToCart({
-            id: product.id,
+            id: product.slug || product.id,
             name: product.name,
             unitPrice: salePrice,
             quantity,
@@ -294,12 +295,12 @@ export default function ProductPage() {
 
     const handleWhatsAppOrder = () => {
         trackMetaAddToCart({
-            id: product.id,
+            id: product.slug || product.id,
             name: product.name,
             unitPrice: salePrice,
             quantity,
         });
-        trackMetaContact();
+        trackMetaContact("whatsapp_product_order");
         const phoneNumber = "923286870670";
         const variantStr = selectedVariant?.name ? ` (${selectedVariant.name})` : "";
         const msg = `Hi BK Store! I want to order:\n*Product:* ${product.name}${variantStr}\n*Price:* ${formatCurrency(salePrice)}\n*Quantity:* ${quantity}`;
@@ -695,6 +696,7 @@ export default function ProductPage() {
 
                         <a
                             href="tel:+923286870670"
+                            onClick={() => trackMetaContact("phone_product_page")}
                             className="flex items-center gap-3.5 rounded-xl border border-neon-sky/25 bg-[#040B1D] p-3.5 hover:border-neon-cyan transition-colors group"
                         >
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg btn-electric text-white">
@@ -707,6 +709,7 @@ export default function ProductPage() {
 
                         <a
                             href="mailto:support@bktajir.com"
+                            onClick={() => trackMetaContact("email_product_page")}
                             className="flex items-center gap-3.5 rounded-xl border border-neon-sky/25 bg-[#040B1D] p-3.5 hover:border-neon-cyan transition-colors group"
                         >
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg btn-electric text-white">

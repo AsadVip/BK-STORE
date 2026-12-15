@@ -21,6 +21,7 @@ import { BkLogo } from "@/components/ui/bk-logo";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { trackMetaSearch } from "@/lib/meta-pixel";
 
 const NAV_LINKS = [
     { label: "Home", to: "/", end: true },
@@ -61,8 +62,10 @@ export function Header() {
 
     const submitSearch = (e: React.FormEvent) => {
         e.preventDefault();
-        if (query.trim()) {
-            navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+        const trimmed = query.trim();
+        if (trimmed) {
+            trackMetaSearch(trimmed);
+            navigate(`/search?q=${encodeURIComponent(trimmed)}`);
             setSearchOpen(false);
             setMobileOpen(false);
             setQuery("");

@@ -10,6 +10,7 @@ import { RouteErrorFallback, lazyWithRetry } from "@/components/ui/error-boundar
 // ---- Core Storefront Pages (eagerly bundled for zero chunk-load errors & instant ad-traffic navigation) ----
 import HomePage from "@/features/storefront/pages/HomePage";
 import ShopPage from "@/features/storefront/pages/ShopPage";
+import ComboDealsPage from "@/features/storefront/pages/ComboDealsPage";
 import ProductPage from "@/features/storefront/pages/ProductPage";
 import CategoriesPage from "@/features/storefront/pages/CategoriesPage";
 import SearchPage from "@/features/storefront/pages/SearchPage";
@@ -78,6 +79,7 @@ const router = createBrowserRouter(
                 { index: true, element: <HomePage /> },
                 { path: "shop", element: <ShopPage /> },
                 { path: "shop/:categorySlug", element: <ShopPage /> },
+                { path: "combo-deals", element: <ComboDealsPage /> },
                 { path: "product/:slug", element: <ProductPage /> },
                 { path: "categories", element: <CategoriesPage /> },
                 { path: "search", element: <SearchPage /> },

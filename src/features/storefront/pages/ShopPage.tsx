@@ -6,12 +6,14 @@ import { useProducts, useCategories, useBrands, useBanners, type ShopFilters } f
 import { ProductCard } from "@/components/product/product-card";
 import { ProductGridSkeleton } from "@/components/product/product-card-skeleton";
 import { PromoBanner } from "@/components/storefront/promo-banner";
+import { ComboDealsSection } from "@/components/storefront/combo-deals-section";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useSEO } from "@/lib/seo";
+import { trackMetaSearch } from "@/lib/meta-pixel";
 
 const SORT_OPTIONS = [
     { value: "newest", label: "Newest" },
@@ -37,7 +39,7 @@ export default function ShopPage() {
             ? `${activeCategory.name} — Buy Online in Pakistan | BK Store — BK Tajir`
             : "Shop Luxury Watches, Earbuds & Shoes | BK Store — BK Tajir",
         description: activeCategory
-            ? `Shop authentic ${activeCategory.name} online in Pakistan at BK Store (BK Tajir / bktajir.com). Cash on Delivery nationwide and 100% genuine guarantee.`
+            ? `Shop quality-checked ${activeCategory.name} online in Pakistan at BK Store (BK Tajir / bktajir.com) with Cash on Delivery nationwide.`
             : "Explore luxury watches, premium footwear & wireless earbuds at BK Store (BK Tajir at bktajir.com). Pakistan's top online destination with Cash on Delivery.",
         canonicalPath: categorySlug ? `/shop/${categorySlug}` : "/shop",
     });
@@ -51,6 +53,21 @@ export default function ShopPage() {
     useEffect(() => {
         setPage(1);
     }, [categorySlug, selectedBrand, maxPrice, sort]);
+
+    useEffect(() => {
+        if (selectedBrand && brands?.length) {
+            const matched = brands.find((b) => b.id === selectedBrand);
+            if (matched?.name) {
+                trackMetaSearch(matched.name);
+            }
+        }
+    }, [selectedBrand, brands]);
+
+    const isComboCategory = Boolean(
+        categorySlug?.toLowerCase().includes("combo") ||
+            activeCategory?.slug?.toLowerCase().includes("combo") ||
+            activeCategory?.name?.toLowerCase().includes("combo"),
+    );
 
     const filters: ShopFilters = {
         category: activeCategory?.id,
@@ -149,6 +166,8 @@ export default function ShopPage() {
                                 <ProductCard key={p.id} product={p} />
                             ))}
                         </div>
+                    ) : isComboCategory ? (
+                        <ComboDealsSection />
                     ) : (
                         <EmptyState
                             icon={SlidersHorizontal}

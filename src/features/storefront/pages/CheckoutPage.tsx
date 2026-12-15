@@ -135,6 +135,10 @@ export default function CheckoutPage() {
                 setCoupon(code, 20);
                 setCheckoutCoupon("");
                 toast({ title: "Special Coupon applied!", description: "20% discount applied.", variant: "success" });
+            } else if (code === "COMBO25" || code === "NEWYEAR25") {
+                setCoupon(code, 25);
+                setCheckoutCoupon("");
+                toast({ title: "Combo Deal Discount!", description: "Extra 25% Combo discount applied.", variant: "success" });
             } else {
                 toast({
                     title: "Invalid Coupon",
@@ -485,6 +489,15 @@ export default function CheckoutPage() {
                 orderNumber: orderNum,
                 items,
                 total,
+                userData: {
+                    email: emailClean,
+                    phone: cleanPhone,
+                    firstName: cleanFirstName,
+                    lastName: cleanLastName,
+                    city: cleanCity,
+                    country: form.country,
+                    externalId: assignedUserId || emailClean,
+                },
             });
 
             clearCart();
@@ -995,7 +1008,7 @@ export default function CheckoutPage() {
 
                     <div className="flex items-center justify-center gap-1.5 text-[11px] text-text-secondary text-center">
                         <ShieldCheck className="h-3.5 w-3.5 text-neon-cyan shrink-0" />
-                        <span>100% Authentic • Safe &amp; Secure Order</span>
+                        <span>Quality Checked • Safe &amp; Secure Order</span>
                     </div>
                 </div>
             </form>

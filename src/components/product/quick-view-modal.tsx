@@ -38,8 +38,9 @@ export function QuickViewModal() {
                     initialCompare,
                     flashSale,
                 );
+                const contentId = product.slug || product.id;
                 trackMetaViewContent({
-                    id: product.id,
+                    id: contentId,
                     name: product.name,
                     price: initialPrice,
                     category: product.brand_name || null,
@@ -80,16 +81,18 @@ export function QuickViewModal() {
     const displayDescription =
         (productDetails as any)?.description ||
         (product as any)?.description ||
-        "Crafted with precision, high-grade materials, and timeless elegance. Guaranteed 100% original quality with fast cash on delivery across Pakistan.";
+        "Crafted with precision, high-grade materials, and timeless elegance. Verified build quality with fast cash on delivery across Pakistan.";
 
     const handleAddToCart = () => {
         const variantName = activeVariant
             ? activeVariant.name || activeVariant.title || activeVariant.sku || "Selected Variant"
             : null;
+        const contentId = product.slug || product.id;
 
         addItem({
             variant_id: activeVariant?.id || product.id,
             product_id: product.id,
+            product_slug: product.slug,
             product_name: product.name,
             variant_name: variantName,
             sku: activeSku,
@@ -98,7 +101,7 @@ export function QuickViewModal() {
             quantity: quantity,
         });
         trackMetaAddToCart({
-            id: product.id,
+            id: contentId,
             name: product.name,
             unitPrice: salePrice,
             quantity,
@@ -115,10 +118,12 @@ export function QuickViewModal() {
         const variantName = activeVariant
             ? activeVariant.name || activeVariant.title || activeVariant.sku || "Selected Variant"
             : null;
+        const contentId = product.slug || product.id;
 
         addItem({
             variant_id: activeVariant?.id || product.id,
             product_id: product.id,
+            product_slug: product.slug,
             product_name: product.name,
             variant_name: variantName,
             sku: activeSku,
@@ -127,7 +132,7 @@ export function QuickViewModal() {
             quantity: quantity,
         });
         trackMetaAddToCart({
-            id: product.id,
+            id: contentId,
             name: product.name,
             unitPrice: salePrice,
             quantity,

@@ -7,7 +7,7 @@ import { useSEO } from "@/lib/seo";
 
 function getFallbackCategoryImage(nameOrSlug: string): string | null {
     const s = nameOrSlug.toLowerCase();
-    if (s.includes("watch") || s.includes("timepiece") || s.includes("rolex")) return "/theme/cat-watches.jpg";
+    if (s.includes("watch") || s.includes("timepiece")) return "/theme/cat-watches.jpg";
     if (s.includes("earbud") || s.includes("audio") || s.includes("airpod") || s.includes("wireless")) {
         return "/theme/cat-earbuds.jpg";
     }
@@ -43,7 +43,7 @@ export default function CategoriesPage() {
                     Shop By <span className="text-neon-cyan">Category</span>
                 </h1>
                 <p className="mt-2 text-xs sm:text-base text-text-secondary font-medium">
-                    Browse our signature collections of authentic luxury watches, wireless earbuds, and premium shoes.
+                    Browse our signature collections of luxury watches, wireless earbuds, and premium shoes.
                 </p>
             </div>
 

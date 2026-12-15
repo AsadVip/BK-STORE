@@ -8,6 +8,7 @@ import { persist } from "zustand/middleware";
 export interface GuestCartItem {
     variant_id: string;
     product_id: string;
+    product_slug?: string;
     product_name: string;
     variant_name: string | null;
     sku: string;

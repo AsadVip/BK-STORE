@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useSEO } from "@/lib/seo";
+import { trackMetaContact } from "@/lib/meta-pixel";
 
 function TikTokIcon({ className }: { className?: string }) {
     return (
@@ -28,6 +29,7 @@ function ProfessionalContactForm() {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        trackMetaContact("whatsapp_contact_form");
         const formattedText = `Hello BK Store team,\n\nName: ${name || "Customer"}\nPhone: ${phone || "N/A"}\nMessage: ${message}`;
         window.open(`https://wa.me/923286870670?text=${encodeURIComponent(formattedText)}`, "_blank");
     };
@@ -88,8 +90,8 @@ const CONTENT: Record<string, { title: string; body: React.ReactNode }> = {
         title: "About BK Store — BK Tajir",
         body: (
             <>
-                <p>BK Store (officially BK Tajir at bktajir.com) was founded on a simple belief: everyday luxury objects should be authentic, durable, and thoughtfully made. As Pakistan's premier online store for authentic luxury timepieces, wireless audio, and designer footwear, we uphold an uncompromising standard for quality and trust.</p>
-                <p>Whether you search for BK Store, BK Tajir, or bktajir.com, you are shopping at Pakistan's authentic luxury destination. Every product in our collection is strictly verified for craftsmanship, original design integrity, and durability. We partner directly with genuine suppliers to bring you world-class luxury at honest prices.</p>
+                <p>BK Store (officially BK Tajir at bktajir.com) was founded on a simple belief: everyday luxury accessories should be durable, stylish, and thoughtfully crafted. As Pakistan's premier online store for signature luxury timepieces, wireless audio, and designer footwear, we uphold an uncompromising standard for quality and trust.</p>
+                <p>Whether you search for BK Store, BK Tajir, or bktajir.com, you are shopping at Pakistan's trusted luxury destination. Every product in our collection is thoroughly inspected for finish, build craftsmanship, and durability. We partner with reliable manufacturers to bring you luxury style at honest prices.</p>
                 <p>Our mission is to deliver a boutique-grade shopping experience that feels personal, trustworthy, and effortless — complete with Cash on Delivery (COD) across Pakistan, direct WhatsApp customer support, and fast nationwide delivery.</p>
             </>
         ),
@@ -111,7 +113,7 @@ const CONTENT: Record<string, { title: string; body: React.ReactNode }> = {
                             <Truck className="h-3.5 w-3.5 text-btn-primary" /> All Pakistan Express Shipping
                         </span>
                         <span className="flex items-center gap-1.5 rounded-full bg-bg-secondary border border-border px-3.5 py-1.5">
-                            <ShieldCheck className="h-3.5 w-3.5 text-state-success" /> 100% Authentic Guarantee
+                            <ShieldCheck className="h-3.5 w-3.5 text-state-success" /> Quality Checked Guarantee
                         </span>
                     </div>
                 </div>
@@ -130,6 +132,7 @@ const CONTENT: Record<string, { title: string; body: React.ReactNode }> = {
                         </div>
                         <a
                             href="tel:03286870670"
+                            onClick={() => trackMetaContact("phone_contact_page")}
                             className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-btn-primary px-4 py-3 text-xs font-bold text-white shadow-md transition-all hover:bg-btn-primary-hover hover:shadow-lg"
                         >
                             <Phone className="h-3.5 w-3.5" /> Call Now (0328 6870670)
@@ -150,6 +153,7 @@ const CONTENT: Record<string, { title: string; body: React.ReactNode }> = {
                             href="https://wa.me/923286870670"
                             target="_blank"
                             rel="noopener noreferrer"
+                            onClick={() => trackMetaContact("whatsapp_contact_page")}
                             className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-xs font-bold text-white shadow-md transition-all hover:bg-[#20bd5a] hover:shadow-lg"
                         >
                             <WhatsAppIcon className="h-3.5 w-3.5" /> Chat on WhatsApp
@@ -253,6 +257,7 @@ const CONTENT: Record<string, { title: string; body: React.ReactNode }> = {
                                     href="https://wa.me/923286870670"
                                     target="_blank"
                                     rel="noopener noreferrer"
+                                    onClick={() => trackMetaContact("whatsapp_social_hub")}
                                     className="group flex items-center gap-3.5 rounded-2xl border border-border bg-bg-primary p-3.5 transition-all hover:border-[#25D366] hover:bg-[#25D366]/5 hover:shadow-md"
                                 >
                                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white shadow-sm transition-transform group-hover:scale-105">
@@ -281,9 +286,9 @@ const CONTENT: Record<string, { title: string; body: React.ReactNode }> = {
         body: (
             <div className="space-y-6">
                 {[
-                    { q: "What is BK Store and BK Tajir?", a: "BK Store (bktajir.com), officially registered as BK Tajir, is Pakistan's premier online boutique for 100% authentic luxury watches, premium footwear, and wireless earbuds with Cash on Delivery nationwide." },
-                    { q: "What is the official website for BK Store?", a: "The official, authentic website for BK Store and BK Tajir is https://bktajir.com. All official orders and inquiries are handled exclusively through bktajir.com." },
-                    { q: "Are products at BK Store authentic?", a: "Yes, 100%. All luxury timepieces, footwear, and accessories are thoroughly inspected for original quality craftsmanship before dispatch." },
+                    { q: "What is BK Store and BK Tajir?", a: "BK Store (bktajir.com), officially registered as BK Tajir, is Pakistan's premier online boutique for signature luxury watches, premium footwear, and wireless earbuds with Cash on Delivery nationwide." },
+                    { q: "What is the official website for BK Store?", a: "The official website for BK Store and BK Tajir is https://bktajir.com. All official orders and inquiries are handled exclusively through bktajir.com." },
+                    { q: "Are products at BK Store quality checked?", a: "Yes, every luxury timepiece, footwear pair, and accessory is thoroughly inspected for finish, durability, and packaging before dispatch." },
                     { q: "How long does shipping take in Pakistan?", a: "Standard delivery takes 2–4 business days across Pakistan. Express delivery is available for Multan, Lahore, Karachi, Islamabad, and other major cities." },
                     { q: "What is your return policy?", a: "We accept returns within 7 days of delivery, provided items are in original condition with tags and packaging intact." },
                     { q: "Do you offer Cash on Delivery (COD)?", a: "Yes! Cash on Delivery is available for all orders across Pakistan." },

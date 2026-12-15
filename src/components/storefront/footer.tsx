@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useBanners } from "@/features/catalog/api";
 import { PromoBanner } from "@/components/storefront/promo-banner";
 import { BkLogo } from "@/components/ui/bk-logo";
+import { trackMetaContact } from "@/lib/meta-pixel";
 
 function TikTokIcon({ className }: { className?: string }) {
     return (
@@ -25,6 +26,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
 
 const SHOP_LINKS = [
     { label: "All Products", to: "/shop" },
+    { label: "Combo Deals (25% OFF)", to: "/combo-deals" },
     { label: "Categories", to: "/categories" },
     { label: "Track Order", to: "/track-order" },
     { label: "Wishlist", to: "/wishlist" },
@@ -67,7 +69,7 @@ export function Footer() {
                             <BkLogo size="md" variant="full" />
                         </Link>
                         <p className="text-sm leading-relaxed text-text-secondary">
-                            Pakistan's premier destination for authentic luxury timepieces, wireless earbuds, and designer footwear. Official online store of BK Store &amp; BK Tajir (bktajir.com).
+                            Pakistan's premier destination for signature luxury timepieces, wireless earbuds, and designer footwear. Official online store of BK Store &amp; BK Tajir (bktajir.com).
                         </p>
 
                         <div className="flex items-center gap-2.5 pt-2 flex-wrap">
@@ -139,6 +141,7 @@ export function Footer() {
                                     <span className="block text-xs font-bold text-white">Call / WhatsApp</span>
                                     <a
                                         href="tel:03286870670"
+                                        onClick={() => trackMetaContact("phone_footer")}
                                         className="hover:text-neon-cyan transition-colors font-medium text-text-secondary"
                                     >
                                         0328 6870670
@@ -153,6 +156,7 @@ export function Footer() {
                                         href="https://wa.me/923286870670"
                                         target="_blank"
                                         rel="noopener noreferrer"
+                                        onClick={() => trackMetaContact("whatsapp_footer")}
                                         className="hover:underline text-neon-sky font-semibold"
                                     >
                                         +92 328 6870670
@@ -207,7 +211,7 @@ export function Footer() {
                             <Banknote className="h-4 w-4 text-neon-cyan shrink-0" /> Cash on Delivery
                         </span>
                         <span className="flex items-center gap-1.5">
-                            <ShieldCheck className="h-4 w-4 text-neon-cyan shrink-0" /> 100% Authentic Guarantee
+                            <ShieldCheck className="h-4 w-4 text-neon-cyan shrink-0" /> Quality Checked Guarantee
                         </span>
                     </div>
                     <div className="flex gap-4 sm:gap-5 flex-wrap justify-center font-medium">

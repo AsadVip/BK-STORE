@@ -696,7 +696,7 @@ export default function AdminProductsPage() {
                                                     slug: f.slug ? f.slug : slugify(e.target.value),
                                                 }))
                                             }
-                                            placeholder="e.g. Rolex Submariner Date"
+                                            placeholder="e.g. Executive Steel Chronograph"
                                             required
                                         />
                                     </div>

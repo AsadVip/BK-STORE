@@ -62,8 +62,8 @@ export default function CartPage() {
                 setCoupon(code, 15);
                 setCouponInput("");
                 toast({ title: "VIP Coupon applied!", description: "15% VIP discount applied to your cart.", variant: "success" });
-            } else if (code === "TAJIR20" || code === "NEWYEAR25") {
-                setCoupon(code, code === "NEWYEAR25" ? 25 : 20);
+            } else if (code === "TAJIR20" || code === "NEWYEAR25" || code === "COMBO25") {
+                setCoupon(code, code === "NEWYEAR25" || code === "COMBO25" ? 25 : 20);
                 setCouponInput("");
                 toast({ title: "Special Coupon applied!", description: "Extra discount applied to your cart.", variant: "success" });
             } else {
@@ -307,7 +307,7 @@ export default function CartPage() {
                         <span>·</span>
                         <span>Cash on Delivery</span>
                         <span>·</span>
-                        <span>100% Authentic</span>
+                        <span>Quality Checked</span>
                     </div>
                 </div>
             </div>

@@ -13,9 +13,9 @@ export interface SEOProps {
 const SITE_URL = "https://bktajir.com";
 const DEFAULT_BRAND_TITLE = "BK Store — BK Tajir (bktajir.com)";
 const DEFAULT_DESCRIPTION =
-    "BK Store (Official BK Tajir at bktajir.com) — Pakistan's #1 online luxury store for original luxury watches, wireless earbuds & premium shoes. Cash on Delivery nationwide. Fast shipping across Pakistan.";
+    "BK Store (Official BK Tajir at bktajir.com) — Pakistan's premier online luxury store for signature wristwatches, wireless earbuds & premium shoes. Cash on Delivery nationwide. Fast shipping across Pakistan.";
 const DEFAULT_KEYWORDS =
-    "bk store, bk tajir, bktajir, bktajir.com, BK Store, BK Tajir, bk store pakistan, bk tajir pakistan, bk store online, bk tajir store, bk tajir online, bk store watches, bk tajir watches, bk watches, luxury watches pakistan, earbuds pakistan, wireless earbuds, buy watches online pakistan, rolex pakistan, hublot pakistan, tissot pakistan, original watches, premium shoes pakistan, online shopping pakistan, cod watches pakistan, best watch store pakistan, authentic watches pakistan, bk shoes";
+    "bk store, bk tajir, bktajir, bktajir.com, BK Store, BK Tajir, bk store pakistan, bk tajir pakistan, bk store online, bk tajir store, bk tajir online, bk store watches, bk tajir watches, bk watches, luxury watches pakistan, earbuds pakistan, wireless earbuds, buy watches online pakistan, chronograph watches pakistan, steel watches pakistan, premium shoes pakistan, online shopping pakistan, cod watches pakistan, best watch store pakistan, quality watches pakistan, bk shoes";
 const DEFAULT_IMAGE = `${SITE_URL}/logo.png`;
 
 function setMetaTag(selector: string, attr: string, value: string, createTag: () => HTMLElement) {

@@ -7,7 +7,7 @@ import { PromoBanner } from "@/components/storefront/promo-banner";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
 import { QuickViewModal } from "@/components/product/quick-view-modal";
 import { useBanners } from "@/features/catalog/api";
-import { useMetaPixelPageView } from "@/lib/meta-pixel";
+import { useMetaPixelPageView, trackMetaContact } from "@/lib/meta-pixel";
 
 export function StorefrontLayout() {
     useMetaPixelPageView();
@@ -35,6 +35,7 @@ export function StorefrontLayout() {
                 href="https://wa.me/923286870670"
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackMetaContact("whatsapp_floating")}
                 title="Chat on WhatsApp (0328 6870670)"
                 className="fixed bottom-[5.25rem] right-4 lg:bottom-6 lg:right-6 z-40 flex h-12 w-12 lg:h-14 lg:w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_0_20px_rgba(37,211,102,0.5)] transition-transform duration-300 hover:scale-110 active:scale-95 border border-white/25"
                 aria-label="Chat on WhatsApp"

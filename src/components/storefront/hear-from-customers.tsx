@@ -43,7 +43,7 @@ export function HearFromCustomers() {
                     </span>
                 </h2>
                 <p className="text-xs sm:text-base text-text-secondary leading-relaxed max-w-xl mx-auto font-medium">
-                    Authentic customer feedback and parcel delivery confirmations directly from our official WhatsApp support channel.
+                    Verified customer feedback and parcel delivery confirmations directly from our official WhatsApp support channel.
                 </p>
             </div>
 

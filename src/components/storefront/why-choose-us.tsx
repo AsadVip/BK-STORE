@@ -7,7 +7,7 @@ const COMPARISON_FEATURES = [
     { feature: "Water-resistant everyday durability" },
     { feature: "Luxury look at honest prices" },
     { feature: "Fast delivery & Cash on Delivery nationwide" },
-    { feature: "100% Authentic quality guarantee" },
+    { feature: "Verified craftsmanship & quality guarantee" },
 ];
 
 export function WhyChooseUsComparison() {
