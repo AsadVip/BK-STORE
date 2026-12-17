@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-const DEFAULT_PIXEL_ID = "4588120094838819";
+const DEFAULT_PIXEL_ID = "1486343170252365";
 const GRAPH_API_VERSION = "v21.0";
 
 function sha256(value) {

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
-export const META_PIXEL_ID = "4588120094838819";
+export const META_PIXEL_ID = "1486343170252365";
 const CAPI_ENDPOINT = "/.netlify/functions/meta-capi";
 
 declare global {
