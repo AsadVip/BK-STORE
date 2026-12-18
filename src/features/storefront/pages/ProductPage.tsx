@@ -38,6 +38,17 @@ import { YouMayAlsoLike, recordProductView } from "@/components/product/you-may-
 import { SimpleLoader } from "@/components/ui/simple-loader";
 import { trackMetaViewContent, trackMetaAddToCart, trackMetaContact } from "@/lib/meta-pixel";
 
+function getVariantImageUrl(variant: unknown): string | null {
+    if (!variant || typeof variant !== "object") return null;
+    const v = variant as { image_url?: unknown; option_values?: unknown };
+    if (typeof v.image_url === "string" && v.image_url) return v.image_url;
+    if (v.option_values && typeof v.option_values === "object") {
+        const ovUrl = (v.option_values as { image_url?: unknown }).image_url;
+        if (typeof ovUrl === "string" && ovUrl) return ovUrl;
+    }
+    return null;
+}
+
 function WhatsAppIcon({ className = "w-5 h-5" }: { className?: string }) {
     return (
         <svg className={className} fill="currentColor" viewBox="0 0 24 24">
@@ -162,6 +173,7 @@ export default function ProductPage() {
     const { toast } = useToast();
 
     const [selectedImage, setSelectedImage] = useState(0);
+    const [preferVariantImg, setPreferVariantImg] = useState(false);
     const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
     const [quantity, setQuantity] = useState(1);
     const [showStickyBar, setShowStickyBar] = useState(false);
@@ -200,7 +212,21 @@ export default function ProductPage() {
                 });
             }
         }
-        setSelectedImage(0);
+        const firstVarImg = getVariantImageUrl(product?.variants?.[0]);
+
+        if (firstVarImg && product?.images?.length) {
+            const idx = product.images.findIndex((img) => img.url === firstVarImg);
+            if (idx !== -1) {
+                setSelectedImage(idx);
+                setPreferVariantImg(false);
+            } else {
+                setSelectedImage(0);
+                setPreferVariantImg(true);
+            }
+        } else {
+            setSelectedImage(0);
+            setPreferVariantImg(Boolean(firstVarImg));
+        }
         setSelectedVariantId(null);
         setQuantity(1);
     }, [product?.id]);
@@ -247,6 +273,7 @@ export default function ProductPage() {
     }
 
     const selectedVariant = product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0] ?? null;
+    const selectedVariantImgUrl = getVariantImageUrl(selectedVariant);
     const { basePrice, compareAtPrice: rawCompareAt } = resolveEffectiveVariantPricing(
         product.base_price,
         product.compare_at_price,
@@ -271,7 +298,7 @@ export default function ProductPage() {
             variant_name: variantName,
             sku: sku,
             unit_price: salePrice,
-            image_url: product.primary_image_url,
+            image_url: selectedVariantImgUrl || product.primary_image_url,
             quantity,
         });
 
@@ -350,12 +377,41 @@ export default function ProductPage() {
         }
     };
 
-    const displayImages =
+    const baseImages =
         product.images && product.images.length > 0
             ? product.images
             : product.primary_image_url
             ? [{ id: "primary", url: product.primary_image_url, alt_text: product.name, display_order: 0 }]
             : [];
+
+    const displayImages = [...baseImages];
+    (product.variants ?? []).forEach((v: any, idx: number) => {
+        const vUrl = getVariantImageUrl(v);
+        if (vUrl && !displayImages.some((img) => img.url === vUrl)) {
+            displayImages.push({
+                id: `variant-img-${v.id || idx}`,
+                url: vUrl,
+                alt_text: v.name || product.name,
+                display_order: displayImages.length,
+            });
+        }
+    });
+
+    const activeMainImage =
+        (preferVariantImg ? selectedVariantImgUrl : null) ||
+        displayImages[selectedImage]?.url ||
+        selectedVariantImgUrl ||
+        product.primary_image_url;
+
+    const handleThumbnailClick = (imgUrl: string, idx: number) => {
+        setSelectedImage(idx);
+        setPreferVariantImg(false);
+
+        const matchedVariant = (product.variants ?? []).find((v: any) => getVariantImageUrl(v) === imgUrl);
+        if (matchedVariant) {
+            setSelectedVariantId(matchedVariant.id);
+        }
+    };
 
     return (
         <div className="container-bk py-6 sm:py-10 pb-20 sm:pb-24 space-y-12 sm:space-y-18 max-w-6xl mx-auto animate-page-fade">
@@ -382,31 +438,22 @@ export default function ProductPage() {
                 {/* Gallery Column */}
                 <div className="lg:col-span-6 space-y-3">
                     <div className="relative aspect-square overflow-hidden rounded-2xl sm:rounded-3xl neon-card bg-[#030816]">
-                        {(() => {
-                            const activeMainImage =
-                                (selectedVariant as any)?.image_url ||
-                                displayImages[selectedImage]?.url ||
-                                product.primary_image_url;
-                            if (!activeMainImage) {
-                                return (
-                                    <div className="flex h-full w-full items-center justify-center font-display text-2xl text-chrome font-black">
-                                        BK STORE
-                                    </div>
-                                );
-                            }
-                            return (
-                                <motion.img
-                                    key={activeMainImage}
-                                    initial={{ opacity: 0.8 }}
-                                    animate={{ opacity: 1 }}
-                                    transition={{ duration: 0.2 }}
-                                    src={activeMainImage}
-                                    alt={product.name}
-                                    className="h-full w-full object-cover cursor-pointer"
-                                    onClick={() => setIsZoomed(true)}
-                                />
-                            );
-                        })()}
+                        {activeMainImage ? (
+                            <motion.img
+                                key={activeMainImage}
+                                initial={{ opacity: 0.8 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ duration: 0.2 }}
+                                src={activeMainImage}
+                                alt={product.name}
+                                className="h-full w-full object-cover cursor-pointer"
+                                onClick={() => setIsZoomed(true)}
+                            />
+                        ) : (
+                            <div className="flex h-full w-full items-center justify-center font-display text-2xl text-chrome font-black">
+                                BK STORE
+                            </div>
+                        )}
 
                         <button
                             type="button"
@@ -434,10 +481,10 @@ export default function ProductPage() {
                                 <button
                                     key={img.id}
                                     type="button"
-                                    onClick={() => setSelectedImage(i)}
+                                    onClick={() => handleThumbnailClick(img.url, i)}
                                     className={cn(
                                         "relative aspect-square w-16 sm:w-20 shrink-0 overflow-hidden rounded-xl border transition-all cursor-pointer",
-                                        selectedImage === i
+                                        !preferVariantImg && selectedImage === i
                                             ? "border-neon-cyan ring-2 ring-neon-cyan/50 shadow-neon"
                                             : "border-neon-sky/25 opacity-65 hover:opacity-100",
                                     )}
@@ -509,18 +556,20 @@ export default function ProductPage() {
 
                         const handleVariantClick = (v: any, index: number) => {
                             setSelectedVariantId(v.id);
-                            const variantImgUrl =
-                                v.image_url ||
-                                (v.option_values && typeof v.option_values === "object" ? v.option_values.image_url : null);
+                            const variantImgUrl = getVariantImageUrl(v);
                             if (variantImgUrl) {
                                 const foundIdx = displayImages.findIndex((img) => img.url === variantImgUrl);
                                 if (foundIdx !== -1) {
                                     setSelectedImage(foundIdx);
-                                } else if (displayImages.length > index) {
+                                    setPreferVariantImg(false);
+                                } else {
+                                    setPreferVariantImg(true);
+                                }
+                            } else {
+                                setPreferVariantImg(false);
+                                if (displayImages.length > index) {
                                     setSelectedImage(index);
                                 }
-                            } else if (displayImages.length > index) {
-                                setSelectedImage(index);
                             }
                         };
 
@@ -639,7 +688,7 @@ export default function ProductPage() {
 
             {/* Zoom Image Lightbox Modal */}
             <AnimatePresence>
-                {isZoomed && displayImages[selectedImage] && (
+                {isZoomed && activeMainImage && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -655,7 +704,7 @@ export default function ProductPage() {
                             <X className="w-6 h-6" />
                         </button>
                         <img
-                            src={displayImages[selectedImage].url}
+                            src={activeMainImage}
                             alt=""
                             className="max-h-[90vh] max-w-[90vw] object-contain rounded-xl shadow-2xl"
                         />
