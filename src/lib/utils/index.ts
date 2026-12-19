@@ -57,28 +57,43 @@ export function truncate(text: string, max: number): string {
 }
 
 /**
- * Compute display pricing from the exact Admin-set basePrice and optional compareAtPrice.
- * Storewide flash sale config is intentionally NOT applied here so Admin pricing is never overridden.
+ * Compute display pricing while ALWAYS keeping the Admin-set basePrice exact as the selling price.
+ * When a storewide campaign (flashSaleConfig) is active, the crossed-out compareAt price is derived
+ * from basePrice so the campaign percentage (e.g. 40% OFF) matches the displayed prices uniformly
+ * across all products without ever changing what the customer pays.
  */
 export function computeSalePrice(
     basePrice: number | string,
     compareAtPrice?: number | string | null,
-    _flashSaleConfig?: { is_active?: boolean; discount_percentage?: number } | null,
+    flashSaleConfig?: { is_active?: boolean; discount_percentage?: number } | null,
 ): { isOnSale: boolean; salePrice: number; compareAt: number | null; discountPercent: number } {
     const safeBasePrice = Math.max(0, Number(basePrice) || 0);
     const numCompareAt =
         compareAtPrice !== undefined && compareAtPrice !== null && String(compareAtPrice).trim() !== ""
             ? Number(compareAtPrice)
             : null;
-    const effectiveCompareAt =
+    const manualCompareAt =
         numCompareAt && Number.isFinite(numCompareAt) && numCompareAt > safeBasePrice ? numCompareAt : null;
 
-    if (effectiveCompareAt && effectiveCompareAt > safeBasePrice && effectiveCompareAt > 0) {
-        const discountPercent = Math.round(((effectiveCompareAt - safeBasePrice) / effectiveCompareAt) * 100);
+    const flashPct = Number(flashSaleConfig?.discount_percentage) || 0;
+    const flashActive = Boolean(flashSaleConfig?.is_active) && flashPct > 0 && flashPct < 100;
+
+    if (flashActive && safeBasePrice > 0) {
+        const campaignCompareAt = Math.round(safeBasePrice / ((100 - flashPct) / 100));
         return {
             isOnSale: true,
             salePrice: safeBasePrice,
-            compareAt: effectiveCompareAt,
+            compareAt: campaignCompareAt,
+            discountPercent: Math.round(flashPct),
+        };
+    }
+
+    if (manualCompareAt && manualCompareAt > safeBasePrice && manualCompareAt > 0) {
+        const discountPercent = Math.round(((manualCompareAt - safeBasePrice) / manualCompareAt) * 100);
+        return {
+            isOnSale: true,
+            salePrice: safeBasePrice,
+            compareAt: manualCompareAt,
             discountPercent,
         };
     }
