@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Plus, Pencil, Trash2, Package, Star, ImagePlus, Layers, UploadCloud, Tag, GripVertical, LayoutList, ArrowUpDown, Database } from "lucide-react";
 import { motion, Reorder } from "framer-motion";
 import { useAdminProducts, useDeleteProduct, useCreateProduct, useUpdateProduct, useUpdateProductOrder, useImageUpload, useFlashSaleSetting } from "@/features/admin/api";
@@ -411,6 +412,11 @@ export default function AdminProductsPage() {
                             <GripVertical className="h-3.5 w-3.5" /> Drag & Drop Order
                         </Button>
                     </div>
+                    <Button asChild variant="outline" size="sm" className="gap-1.5 text-xs font-bold">
+                        <Link to="/admin/backup">
+                            <Database className="h-3.5 w-3.5" /> Export / Import DB
+                        </Link>
+                    </Button>
                     <Button onClick={openDialog} className="gap-2">
                         <Plus className="h-4 w-4" /> Add Product
                     </Button>
