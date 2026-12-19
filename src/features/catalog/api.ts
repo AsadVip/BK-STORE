@@ -80,7 +80,7 @@ export function useProduct(slug: string | undefined) {
                 .eq("slug", slug)
                 .eq("status", "published")
                 .is("deleted_at", null)
-                .single();
+                .maybeSingle();
             if (error || !product) return null;
 
             const p = product as unknown as Product & { brand: Brand | null };

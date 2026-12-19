@@ -57,10 +57,11 @@ export function truncate(text: string, max: number): string {
 }
 
 /**
- * Compute display pricing while ALWAYS keeping the Admin-set basePrice exact as the selling price.
- * When a storewide campaign (flashSaleConfig) is active, the crossed-out compareAt price is derived
- * from basePrice so the campaign percentage (e.g. 40% OFF) matches the displayed prices uniformly
- * across all products without ever changing what the customer pays.
+ * Compute display & checkout pricing.
+ * - When a storewide campaign (flashSaleConfig) is active (0 < % < 100), applies that exact % OFF
+ *   to the product's Real/Original price (compareAtPrice if > basePrice, else basePrice) so BOTH
+ *   the selling price and the discount badge match the active campaign percentage uniformly.
+ * - When no campaign is active, charges the exact Admin-set basePrice and shows manual compareAtPrice.
  */
 export function computeSalePrice(
     basePrice: number | string,
@@ -79,11 +80,12 @@ export function computeSalePrice(
     const flashActive = Boolean(flashSaleConfig?.is_active) && flashPct > 0 && flashPct < 100;
 
     if (flashActive && safeBasePrice > 0) {
-        const campaignCompareAt = Math.round(safeBasePrice / ((100 - flashPct) / 100));
+        const original = manualCompareAt ?? safeBasePrice;
+        const discountedPrice = Math.max(0, Math.round(original * ((100 - flashPct) / 100)));
         return {
             isOnSale: true,
-            salePrice: safeBasePrice,
-            compareAt: campaignCompareAt,
+            salePrice: discountedPrice,
+            compareAt: original,
             discountPercent: Math.round(flashPct),
         };
     }

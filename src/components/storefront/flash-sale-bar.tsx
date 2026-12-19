@@ -7,10 +7,12 @@ export function FlashSaleBar() {
     const [dismissed, setDismissed] = useState(false);
 
     if (dismissed) return null;
+    if (flashSale && (!flashSale.is_active || (Number(flashSale.discount_percentage) || 0) <= 0)) {
+        return null;
+    }
 
-    const discountPct = flashSale?.discount_percentage && flashSale.discount_percentage > 0
-        ? flashSale.discount_percentage
-        : 40;
+    const discountPct = Number(flashSale?.discount_percentage) || 0;
+    if (discountPct <= 0) return null;
 
     return (
         <aside

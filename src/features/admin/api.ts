@@ -666,7 +666,7 @@ export interface FlashSaleConfig {
 export function useFlashSaleSetting() {
     return useQuery<FlashSaleConfig>({
         queryKey: ["flash-sale-config"],
-        staleTime: 5 * 60 * 1000,
+        staleTime: 30 * 1000,
         queryFn: async () => {
             try {
                 // Try fetching from store_sales table first
@@ -715,8 +715,11 @@ export function useUpdateFlashSale() {
             // Save to localStorage for instant reliable sync
             localStorage.setItem("bk_flash_sale_config", JSON.stringify(config));
 
-            // Try upserting to store_sales table
+            // Deactivate previous active rows so only the latest campaign remains active
             try {
+                await (supabase.from("store_sales" as never) as any)
+                    .update({ is_active: false })
+                    .eq("is_active", true);
                 await (supabase.from("store_sales" as never) as any).insert({
                     sale_title: config.sale_title,
                     discount_percentage: config.discount_percentage,
@@ -1268,19 +1271,31 @@ export function useCreateProduct() {
                     ? variants
                     : [{ name: "Standard", sku: `${cleanInput.slug}-${Date.now()}`, price: cleanInput.base_price, stock_quantity: Number(stock_quantity) || 50 }];
 
+                const fallbackBase = Math.max(0, Number(cleanInput.base_price) || 0);
                 try {
-                    const variantInserts = finalVariants.map((v: any, idx: number) => ({
-                        product_id: product.id,
-                        title: v.name || "Default",
-                        name: v.name || "Default",
-                        sku: v.sku?.trim() || `${cleanInput.slug}-${idx + 1}-${Date.now()}`,
-                        price: Number(v.price) >= 0 ? Number(v.price) : cleanInput.base_price,
-                        compare_at_price: v.compare_at_price ? Number(v.compare_at_price) : (cleanInput.compare_at_price || null),
-                        stock_quantity: Number(v.stock_quantity) >= 0 ? Number(v.stock_quantity) : 0,
-                        is_active: true,
-                        option_values: v.image_url ? { image_url: v.image_url } : (v.option_values || {}),
-                    }));
-                    await supabase.from("product_variants").insert(variantInserts as never);
+                    const variantInserts = finalVariants.map((v: any, idx: number) => {
+                        const rawVP = v.price;
+                        const parsedVP = rawVP !== "" && rawVP !== null && rawVP !== undefined && Number.isFinite(Number(rawVP)) && Number(rawVP) > 0
+                            ? Number(rawVP)
+                            : fallbackBase;
+                        const rawVC = v.compare_at_price;
+                        const parsedVC = rawVC !== "" && rawVC !== null && rawVC !== undefined && Number.isFinite(Number(rawVC)) && Number(rawVC) > 0
+                            ? Number(rawVC)
+                            : (cleanInput.compare_at_price ? Number(cleanInput.compare_at_price) : null);
+                        return {
+                            product_id: product.id,
+                            title: v.name || "Default",
+                            name: v.name || "Default",
+                            sku: v.sku?.trim() || `${cleanInput.slug}-${idx + 1}-${Date.now()}`,
+                            price: parsedVP,
+                            compare_at_price: parsedVC,
+                            stock_quantity: Number.isFinite(Number(v.stock_quantity)) && Number(v.stock_quantity) >= 0 ? Number(v.stock_quantity) : 0,
+                            is_active: true,
+                            option_values: v.image_url ? { image_url: v.image_url } : (v.option_values || {}),
+                        };
+                    });
+                    const { error: varErr } = await supabase.from("product_variants").insert(variantInserts as never);
+                    if (varErr) console.warn("Product variants insert error:", varErr.message);
                 } catch (e) {
                     console.warn("Product variants insert notice:", e);
                 }
@@ -1397,26 +1412,60 @@ export function useUpdateProduct() {
                 }
             }
 
-            // 4. Sync Variants
+            // 4. Sync Variants safely (update existing in-place to preserve order_items FK links!)
             if (variants !== undefined || stock_quantity !== undefined) {
                 try {
-                    await supabase.from("product_variants").delete().eq("product_id", id);
                     const finalVariants = Array.isArray(variants) && variants.length > 0
                         ? variants
                         : [{ name: "Standard", sku: `${cleanInput.slug}-${Date.now()}`, price: cleanInput.base_price, stock_quantity: Number(stock_quantity || 50) }];
 
-                    const variantInserts = finalVariants.map((v: any, idx: number) => ({
-                        product_id: id,
-                        title: v.name || "Default",
-                        name: v.name || "Default",
-                        sku: v.sku?.trim() || `${cleanInput.slug}-${idx + 1}-${Date.now()}`,
-                        price: Number(v.price) >= 0 ? Number(v.price) : cleanInput.base_price,
-                        compare_at_price: v.compare_at_price ? Number(v.compare_at_price) : (cleanInput.compare_at_price || null),
-                        stock_quantity: Number(v.stock_quantity) >= 0 ? Number(v.stock_quantity) : 0,
-                        is_active: true,
-                        option_values: v.image_url ? { image_url: v.image_url } : (v.option_values || {}),
-                    }));
-                    await supabase.from("product_variants").insert(variantInserts as never);
+                    const fallbackBase = Math.max(0, Number(cleanInput.base_price) || 0);
+                    const { data: existingRows } = await supabase
+                        .from("product_variants")
+                        .select("id")
+                        .eq("product_id", id);
+                    const existingIds = new Set<string>((existingRows ?? []).map((r: any) => String(r.id)));
+                    const keptIds = new Set<string>();
+
+                    for (let idx = 0; idx < finalVariants.length; idx++) {
+                        const v: any = finalVariants[idx];
+                        const rawVP = v.price;
+                        const parsedVP = rawVP !== "" && rawVP !== null && rawVP !== undefined && Number.isFinite(Number(rawVP)) && Number(rawVP) > 0
+                            ? Number(rawVP)
+                            : fallbackBase;
+                        const rawVC = v.compare_at_price;
+                        const parsedVC = rawVC !== "" && rawVC !== null && rawVC !== undefined && Number.isFinite(Number(rawVC)) && Number(rawVC) > 0
+                            ? Number(rawVC)
+                            : (cleanInput.compare_at_price ? Number(cleanInput.compare_at_price) : null);
+                        const rowPayload = {
+                            product_id: id,
+                            title: v.name || "Default",
+                            name: v.name || "Default",
+                            sku: v.sku?.trim() || `${cleanInput.slug}-${idx + 1}-${Date.now()}`,
+                            price: parsedVP,
+                            compare_at_price: parsedVC,
+                            stock_quantity: Number.isFinite(Number(v.stock_quantity)) && Number(v.stock_quantity) >= 0 ? Number(v.stock_quantity) : 0,
+                            is_active: true,
+                            deleted_at: null,
+                            option_values: v.image_url ? { image_url: v.image_url } : (v.option_values || {}),
+                        };
+
+                        if (v.id && existingIds.has(String(v.id))) {
+                            keptIds.add(String(v.id));
+                            await supabase.from("product_variants").update(rowPayload as never).eq("id", v.id);
+                        } else {
+                            await supabase.from("product_variants").insert(rowPayload as never);
+                        }
+                    }
+
+                    // Soft-deactivate removed variants so past orders never break
+                    const removedIds = Array.from(existingIds).filter((eid) => !keptIds.has(eid));
+                    if (removedIds.length > 0) {
+                        await supabase
+                            .from("product_variants")
+                            .update({ is_active: false, deleted_at: new Date().toISOString() } as never)
+                            .in("id", removedIds);
+                    }
                 } catch (e) {
                     console.warn("Variant sync notice:", e);
                 }

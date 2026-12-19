@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Plus, Pencil, Trash2, Package, Star, ImagePlus, Layers, UploadCloud, Tag, GripVertical, LayoutList, ArrowUpDown, Database } from "lucide-react";
 import { motion, Reorder } from "framer-motion";
-import { useAdminProducts, useDeleteProduct, useCreateProduct, useUpdateProduct, useUpdateProductOrder, useImageUpload } from "@/features/admin/api";
+import { useAdminProducts, useDeleteProduct, useCreateProduct, useUpdateProduct, useUpdateProductOrder, useImageUpload, useFlashSaleSetting } from "@/features/admin/api";
 import { useCategories } from "@/features/catalog/api";
 import { MediaLibraryDialog } from "@/components/admin/media-library-dialog";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,7 +31,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
-import { formatCurrency } from "@/lib/utils";
+import { computeSalePrice, formatCurrency } from "@/lib/utils";
 
 const STATUS_VARIANTS: Record<string, "default" | "secondary" | "success" | "warning" | "danger"> = {
     draft: "secondary",
@@ -54,6 +54,7 @@ interface ImageItem {
 }
 
 interface VariantItem {
+    id?: string;
     name: string;
     sku: string;
     price: string; // Selling / Discount Price
@@ -65,6 +66,7 @@ interface VariantItem {
 export default function AdminProductsPage() {
     const { data: products, isLoading } = useAdminProducts();
     const { data: categories } = useCategories();
+    const { data: flashSale } = useFlashSaleSetting();
     const deleteProduct = useDeleteProduct();
     const createProduct = useCreateProduct();
     const updateProduct = useUpdateProduct();
@@ -168,6 +170,7 @@ export default function AdminProductsPage() {
 
         const existingVariants: VariantItem[] = (p.variants && p.variants.length > 0)
             ? p.variants.map((v: any) => ({
+                id: v.id,
                 name: v.name || "Default",
                 sku: v.sku || "",
                 price: String(v.price ?? p.base_price ?? ""),
@@ -311,6 +314,7 @@ export default function AdminProductsPage() {
         const parsedComparePrice = form.compare_at_price ? parseFloat(form.compare_at_price) : null;
 
         const preparedVariants = form.variants.map((v, i) => ({
+            id: v.id,
             name: v.name.trim() || `Variant ${i + 1}`,
             sku: v.sku.trim() || `${slug}-v${i + 1}-${Date.now()}`,
             price: v.price ? parseFloat(v.price) : parsedBasePrice,
@@ -804,9 +808,28 @@ export default function AdminProductsPage() {
                                                 placeholder="e.g. 15000 (Final customer price)"
                                                 required
                                             />
-                                            <p className="text-[11px] text-text-secondary">Actual price charged to buyer.</p>
+                                            <p className="text-[11px] text-text-secondary">Actual price charged to buyer (when campaign is paused).</p>
                                         </div>
                                     </div>
+
+                                    {flashSale?.is_active && Number(flashSale.discount_percentage) > 0 && discountPriceNum > 0 && (() => {
+                                        const preview = computeSalePrice(discountPriceNum, realPriceNum || null, flashSale);
+                                        return (
+                                            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-text-primary space-y-1">
+                                                <p className="font-bold text-amber-400">
+                                                    Active Storewide Campaign: {flashSale.discount_percentage}% OFF ({flashSale.sale_title})
+                                                </p>
+                                                <p className="text-text-secondary">
+                                                    Live customer price:{" "}
+                                                    <strong className="text-text-primary">{formatCurrency(preview.salePrice)}</strong>
+                                                    {preview.compareAt ? (
+                                                        <> (crossed out <span className="line-through">{formatCurrency(preview.compareAt)}</span>, −{preview.discountPercent}% OFF)</>
+                                                    ) : null}
+                                                    . Pause the campaign in Discount Campaigns to charge your exact manual Discount Price.
+                                                </p>
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
 
                                 {/* Homepage Placement */}
