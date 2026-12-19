@@ -26,7 +26,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
 
 const SHOP_LINKS = [
     { label: "All Products", to: "/shop" },
-    { label: "Combo Deals (25% OFF)", to: "/combo-deals" },
+    { label: "Combo Deals", to: "/combo-deals" },
     { label: "Categories", to: "/categories" },
     { label: "Track Order", to: "/track-order" },
     { label: "Wishlist", to: "/wishlist" },

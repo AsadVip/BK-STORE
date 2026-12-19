@@ -50,6 +50,7 @@ const AdminOrdersPage = lazyWithRetry(() => import("@/features/admin/pages/Admin
 const AdminCustomersPage = lazyWithRetry(() => import("@/features/admin/pages/AdminCustomersPage"));
 const AdminReviewsPage = lazyWithRetry(() => import("@/features/admin/pages/AdminReviewsPage"));
 const AdminCouponsPage = lazyWithRetry(() => import("@/features/admin/pages/AdminCouponsPage"));
+const AdminComboDealsPage = lazyWithRetry(() => import("@/features/admin/pages/AdminComboDealsPage"));
 const AdminCampaignsPage = lazyWithRetry(() => import("@/features/admin/pages/AdminCampaignsPage"));
 const AdminInventoryPage = lazyWithRetry(() => import("@/features/admin/pages/AdminInventoryPage"));
 const AdminShippingPage = lazyWithRetry(() => import("@/features/admin/pages/AdminShippingPage"));
@@ -222,6 +223,7 @@ const router = createBrowserRouter(
                 { path: "customers", element: <Suspense fallback={<PageFallback />}><AdminCustomersPage /></Suspense> },
                 { path: "reviews", element: <Suspense fallback={<PageFallback />}><AdminReviewsPage /></Suspense> },
                 { path: "coupons", element: <Suspense fallback={<PageFallback />}><AdminCouponsPage /></Suspense> },
+                { path: "combo-deals", element: <Suspense fallback={<PageFallback />}><AdminComboDealsPage /></Suspense> },
                 { path: "campaigns", element: <Suspense fallback={<PageFallback />}><AdminCampaignsPage /></Suspense> },
                 { path: "inventory", element: <Suspense fallback={<PageFallback />}><AdminInventoryPage /></Suspense> },
                 { path: "shipping", element: <Suspense fallback={<PageFallback />}><AdminShippingPage /></Suspense> },

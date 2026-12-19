@@ -678,9 +678,9 @@ export function useFlashSaleSetting() {
                 if (sales && sales.length > 0) {
                     const s = sales[0];
                     return {
-                        is_active: s.is_active ?? true,
+                        is_active: s.is_active ?? false,
                         sale_title: s.sale_title || "MEGA FLASH SALE",
-                        discount_percentage: Number(s.discount_percentage) || 40,
+                        discount_percentage: Number(s.discount_percentage) || 0,
                         badge_text: s.badge_text || "Upto 40% OFF",
                         ends_at: s.ends_at || "2027-01-10T23:59:59+05:00",
                     };
@@ -698,10 +698,10 @@ export function useFlashSaleSetting() {
             }
 
             return {
-                is_active: true,
+                is_active: false,
                 sale_title: "New Year Mega Sale – 15 December – 10 Jan",
-                discount_percentage: 40,
-                badge_text: "Up to 40% OFF",
+                discount_percentage: 0,
+                badge_text: "Special Offers",
                 ends_at: "2027-01-10T23:59:59+05:00",
             };
         },
@@ -732,6 +732,203 @@ export function useUpdateFlashSale() {
             qc.invalidateQueries({ queryKey: ["flash-sale-config"] });
             qc.invalidateQueries({ queryKey: ["products"] });
         },
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Admin-Managed Custom Combo Deals (exact manual pricing, zero auto-discount)
+// ---------------------------------------------------------------------------
+
+export interface ComboDealItem {
+    product_id: string;
+    product_slug?: string;
+    product_name: string;
+    variant_id?: string | null;
+    variant_name?: string | null;
+    sku?: string | null;
+    unit_price: number;
+    image_url?: string | null;
+    quantity: number;
+}
+
+export interface ComboDeal {
+    id: string;
+    title: string;
+    slug: string;
+    description: string | null;
+    badge_text: string | null;
+    image_url: string | null;
+    items: ComboDealItem[];
+    original_price: number;
+    combo_price: number;
+    is_active: boolean;
+    sort_order: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface ComboDealInput {
+    id?: string;
+    title: string;
+    slug: string;
+    description?: string | null;
+    badge_text?: string | null;
+    image_url?: string | null;
+    items: ComboDealItem[];
+    original_price: number;
+    combo_price: number;
+    is_active: boolean;
+    sort_order?: number;
+}
+
+export function isComboDealsTableMissing(err: unknown): boolean {
+    if (!err) return false;
+    const msg = typeof err === "string" ? err : (err as { message?: string; code?: string }).message || "";
+    const code = typeof err === "object" ? (err as { code?: string }).code || "" : "";
+    return (
+        code === "42P01" ||
+        code === "PGRST205" ||
+        /combo_deals/i.test(msg) && (/does not exist|not found|schema cache/i.test(msg))
+    );
+}
+
+function normalizeComboDeal(row: any): ComboDeal {
+    const items = Array.isArray(row?.items) ? row.items : [];
+    return {
+        id: String(row.id),
+        title: String(row.title || "Combo Deal"),
+        slug: String(row.slug || row.id),
+        description: row.description ?? null,
+        badge_text: row.badge_text ?? null,
+        image_url: row.image_url ?? null,
+        items: items.map((it: any) => ({
+            product_id: String(it.product_id),
+            product_slug: it.product_slug ? String(it.product_slug) : undefined,
+            product_name: String(it.product_name || "Product"),
+            variant_id: it.variant_id ? String(it.variant_id) : null,
+            variant_name: it.variant_name ? String(it.variant_name) : null,
+            sku: it.sku ? String(it.sku) : null,
+            unit_price: Math.max(0, Number(it.unit_price) || 0),
+            image_url: it.image_url ? String(it.image_url) : null,
+            quantity: Math.max(1, Math.floor(Number(it.quantity) || 1)),
+        })),
+        original_price: Math.max(0, Number(row.original_price) || 0),
+        combo_price: Math.max(0, Number(row.combo_price) || 0),
+        is_active: row.is_active !== false,
+        sort_order: Number(row.sort_order) || 0,
+        created_at: row.created_at || new Date().toISOString(),
+        updated_at: row.updated_at || new Date().toISOString(),
+    };
+}
+
+export function useComboDeals(onlyActive = false) {
+    return useQuery<{ deals: ComboDeal[]; tableMissing: boolean }>({
+        queryKey: ["combo-deals", onlyActive ? "active" : "all"],
+        queryFn: async () => {
+            let query = (supabase.from("combo_deals" as never) as any)
+                .select("*")
+                .order("sort_order", { ascending: true })
+                .order("created_at", { ascending: false });
+
+            if (onlyActive) {
+                query = query.eq("is_active", true);
+            }
+
+            const { data, error } = await query;
+            if (error) {
+                if (isComboDealsTableMissing(error)) {
+                    return { deals: [], tableMissing: true };
+                }
+                throw error;
+            }
+            return {
+                deals: (data ?? []).map(normalizeComboDeal),
+                tableMissing: false,
+            };
+        },
+        staleTime: 60 * 1000,
+    });
+}
+
+export function useCreateComboDeal() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (input: ComboDealInput) => {
+            const payload = {
+                title: input.title.trim(),
+                slug: input.slug.trim(),
+                description: input.description?.trim() || null,
+                badge_text: input.badge_text?.trim() || null,
+                image_url: input.image_url?.trim() || null,
+                items: input.items,
+                original_price: Math.max(0, Number(input.original_price) || 0),
+                combo_price: Math.max(0, Number(input.combo_price) || 0),
+                is_active: input.is_active,
+                sort_order: Number(input.sort_order) || 0,
+            };
+            const { data, error } = await (supabase.from("combo_deals" as never) as any)
+                .insert(payload)
+                .select()
+                .single();
+            if (error) throw new Error(error.message || "Failed to create combo deal");
+            return normalizeComboDeal(data);
+        },
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["combo-deals"] }),
+    });
+}
+
+export function useUpdateComboDeal() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (input: ComboDealInput & { id: string }) => {
+            const payload = {
+                title: input.title.trim(),
+                slug: input.slug.trim(),
+                description: input.description?.trim() || null,
+                badge_text: input.badge_text?.trim() || null,
+                image_url: input.image_url?.trim() || null,
+                items: input.items,
+                original_price: Math.max(0, Number(input.original_price) || 0),
+                combo_price: Math.max(0, Number(input.combo_price) || 0),
+                is_active: input.is_active,
+                sort_order: Number(input.sort_order) || 0,
+                updated_at: new Date().toISOString(),
+            };
+            const { data, error } = await (supabase.from("combo_deals" as never) as any)
+                .update(payload)
+                .eq("id", input.id)
+                .select()
+                .single();
+            if (error) throw new Error(error.message || "Failed to update combo deal");
+            return normalizeComboDeal(data);
+        },
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["combo-deals"] }),
+    });
+}
+
+export function useDeleteComboDeal() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (id: string) => {
+            const { error } = await (supabase.from("combo_deals" as never) as any)
+                .delete()
+                .eq("id", id);
+            if (error) throw new Error(error.message || "Failed to delete combo deal");
+        },
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["combo-deals"] }),
+    });
+}
+
+export function useToggleComboDealActive() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+            const { error } = await (supabase.from("combo_deals" as never) as any)
+                .update({ is_active, updated_at: new Date().toISOString() })
+                .eq("id", id);
+            if (error) throw new Error(error.message || "Failed to update combo status");
+        },
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["combo-deals"] }),
     });
 }
 

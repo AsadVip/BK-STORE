@@ -135,10 +135,10 @@ export default function CheckoutPage() {
                 setCoupon(code, 20);
                 setCheckoutCoupon("");
                 toast({ title: "Special Coupon applied!", description: "20% discount applied.", variant: "success" });
-            } else if (code === "COMBO25" || code === "NEWYEAR25") {
+            } else if (code === "NEWYEAR25") {
                 setCoupon(code, 25);
                 setCheckoutCoupon("");
-                toast({ title: "Combo Deal Discount!", description: "Extra 25% Combo discount applied.", variant: "success" });
+                toast({ title: "Special Coupon applied!", description: "25% discount applied.", variant: "success" });
             } else {
                 toast({
                     title: "Invalid Coupon",

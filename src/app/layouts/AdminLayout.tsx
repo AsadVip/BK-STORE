@@ -4,7 +4,7 @@ import {
     LayoutDashboard, Package, FolderTree, Tag, Image as ImageIcon, Boxes,
     ShoppingCart, Users, Star, Ticket, Percent, Truck, CreditCard, Receipt,
     Bell, Settings, Globe, BarChart3, LineChart, ShieldCheck, ScrollText,
-    DatabaseBackup, LogOut, Menu, X, Store, Smartphone
+    DatabaseBackup, LogOut, Menu, X, Store, Smartphone, Gift
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/app/providers/AuthProvider";
@@ -39,6 +39,7 @@ const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
     {
         label: "Marketing",
         items: [
+            { to: "/admin/combo-deals", label: "Combo Deals", icon: Gift },
             { to: "/admin/banners", label: "Banners", icon: ImageIcon },
             { to: "/admin/coupons", label: "Coupons", icon: Ticket },
             { to: "/admin/campaigns", label: "Discount Campaigns", icon: Percent },

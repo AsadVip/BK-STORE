@@ -57,34 +57,27 @@ export function truncate(text: string, max: number): string {
 }
 
 /**
- * Compute the discounted price of a product/variant.
- * Handles both explicit compare_at_price and global flash sale percentage seamlessly without double discounting.
+ * Compute display pricing from the exact Admin-set basePrice and optional compareAtPrice.
+ * Storewide flash sale config is intentionally NOT applied here so Admin pricing is never overridden.
  */
 export function computeSalePrice(
     basePrice: number | string,
     compareAtPrice?: number | string | null,
-    flashSaleConfig?: { is_active?: boolean; discount_percentage?: number } | null,
+    _flashSaleConfig?: { is_active?: boolean; discount_percentage?: number } | null,
 ): { isOnSale: boolean; salePrice: number; compareAt: number | null; discountPercent: number } {
     const safeBasePrice = Math.max(0, Number(basePrice) || 0);
-    const numCompareAt = compareAtPrice !== undefined && compareAtPrice !== null ? Number(compareAtPrice) : null;
-    let effectiveCompareAt = numCompareAt && numCompareAt > safeBasePrice ? numCompareAt : null;
-    let salePrice = safeBasePrice;
+    const numCompareAt =
+        compareAtPrice !== undefined && compareAtPrice !== null && String(compareAtPrice).trim() !== ""
+            ? Number(compareAtPrice)
+            : null;
+    const effectiveCompareAt =
+        numCompareAt && Number.isFinite(numCompareAt) && numCompareAt > safeBasePrice ? numCompareAt : null;
 
-    const flashActive = Boolean(flashSaleConfig?.is_active) && (Number(flashSaleConfig?.discount_percentage) || 0) > 0;
-    const flashPct = flashActive ? (Number(flashSaleConfig?.discount_percentage) || 0) : 0;
-
-    if (flashActive && flashPct > 0) {
-        const original = effectiveCompareAt ?? safeBasePrice;
-        const calculatedFlashPrice = Math.round(original * ((100 - flashPct) / 100));
-        salePrice = Math.max(0, Math.min(safeBasePrice, calculatedFlashPrice));
-        effectiveCompareAt = original;
-    }
-
-    if (effectiveCompareAt && effectiveCompareAt > salePrice && effectiveCompareAt > 0) {
-        const discountPercent = Math.round(((effectiveCompareAt - salePrice) / effectiveCompareAt) * 100);
+    if (effectiveCompareAt && effectiveCompareAt > safeBasePrice && effectiveCompareAt > 0) {
+        const discountPercent = Math.round(((effectiveCompareAt - safeBasePrice) / effectiveCompareAt) * 100);
         return {
             isOnSale: true,
-            salePrice,
+            salePrice: safeBasePrice,
             compareAt: effectiveCompareAt,
             discountPercent,
         };
@@ -93,7 +86,7 @@ export function computeSalePrice(
     return {
         isOnSale: false,
         salePrice: safeBasePrice,
-        compareAt: effectiveCompareAt,
+        compareAt: null,
         discountPercent: 0,
     };
 }

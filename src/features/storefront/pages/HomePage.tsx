@@ -593,7 +593,7 @@ export default function HomePage() {
                                 to="/combo-deals"
                                 className="mt-3 sm:mt-4 inline-flex items-center justify-center rounded-full btn-chrome px-4 py-2 sm:px-7 sm:py-3 font-display text-xs sm:text-sm lg:text-base font-black tracking-wide"
                             >
-                                Get Extra 25% OFF
+                                View Combo Deals
                             </Link>
                         </div>
 
